@@ -233,7 +233,7 @@ export class ShopMethods {
 	shopPaintTabs() {
 		const ui = this.shopUi;
 		if (!ui) return;
-		const tabs = [["browse", "Browse"], ["mine", "Mine"]];
+		const tabs = [["browse", "Browse"], ["favs", "Favourites"], ["mine", "Mine"]];
 		if (this.shopAdmin) tabs.push(["review", "Review"]);
 		const nodes = [ui.$hl];
 		for (const [k, label] of tabs) {
