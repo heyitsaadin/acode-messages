@@ -191,7 +191,12 @@ export class AvatarDecorationMethods {
 		const tile = (it) => {
 			const $a = this.avatar({ ...who, avatar_decoration: it.key }, 52);
 			// a grid of moving pictures is noisy and heavy: show the first frame here, the big preview above moves
-			loading($a, it, true);
+			// the whole card shimmers (a cover over it) until the decoration is fully loaded, then the cover fades away
+			const $cover = el("span", { class: "am-dp-cover" });
+			const waiting = loading($a, it, true, () => {
+				$cover.classList.add("out");
+				setTimeout(() => $cover.remove(), 320);
+			});
 			const status = () => (!mine() && !mineBad ? this.sk(34, 9, 5) : el("small", { text: owns(it) ? "Owned" : free(it) ? "Free" : "Locked" }));
 			const $b = el(
 				"button",
