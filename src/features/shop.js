@@ -271,7 +271,7 @@ export class ShopMethods {
 		}
 		// the page slides in from the side you are moving towards, like the emoji pages
 		if (prev && prev !== tab) {
-			const order = ["browse", "mine", "review"];
+			const order = ["browse", "favs", "mine", "review"];
 			ui.$body.classList.remove("fwd", "back");
 			void ui.$body.offsetWidth;
 			ui.$body.classList.add(order.indexOf(tab) > order.indexOf(prev) ? "fwd" : "back");
