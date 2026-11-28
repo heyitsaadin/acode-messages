@@ -323,20 +323,46 @@ export class AvatarDecorationMethods {
 					paintShop();
 					sync();
 				})
-				.catch(() => {});
+				.catch(() => {
+					mineBad = true;
+					if (!alive()) return;
+					paintFavs();
+					paintShop();
+				});
 		}
-		this.api("shop?sort=new&limit=60&kind=decoration", { cache: "no-store" })
-			.then((d) => {
-				this.shopCache = { ...(this.shopCache || {}), "browse:decoration": d };
+
+		// The whole shop: the first page paints as soon as it arrives, the rest follow until the server says there is no more.
+		(async () => {
+			const base = "shop?sort=new&limit=60&kind=decoration";
+			let d;
+			try {
+				d = await this.api(base, { cache: "no-store" });
+			} catch (e) {
+				shopMore = false;
+				if (!alive() || cache()["browse:decoration"]) return;
+				shopErr = /HTTP 404/.test(e.message) ? "Your server doesn't have the shop yet." : "Couldn't load the shop. Check your connection.";
+				return paintShop();
+			}
+			const all = { ...d, items: [...(d.items || [])], more: !!d.more };
+			this.shopCache = { ...(this.shopCache || {}), "browse:decoration": all };
+			while (all.more) {
 				if (!alive()) return;
 				paintShop();
 				sync();
-			})
-			.catch((e) => {
-				if (!alive() || cache()["browse:decoration"]) return;
-				shopErr = /HTTP 404/.test(e.message) ? "Your server doesn't have the shop yet." : "Couldn't load the shop. Check your connection.";
-				paintShop();
-			});
+				try {
+					const n = await this.api(`${base}&offset=${all.items.length}`, { cache: "no-store" });
+					const got = n.items || [];
+					all.items.push(...got);
+					all.more = !!n.more && got.length > 0;
+				} catch {
+					all.more = false; // keep what we have
+				}
+			}
+			shopMore = false;
+			if (!alive()) return;
+			paintShop();
+			sync();
+		})();
 	}
 
 	/* ---------- GIF pictures ---------- */
