@@ -45,7 +45,14 @@ export class PageMethods {
 		this.$list = el("div", { class: "am-list" });
 		this.$emo = el("div", { class: "am-emo" });
 		this.emoBuild();
-		this.$ta = el("textarea", { rows: "1", placeholder: "Message" });
+		// Say explicitly that this is a normal text box. spellcheck is inherited from parent elements, so if
+		// Acode (or the tab it lives in) turns it off, the keyboard would hide autocorrect and word suggestions here.
+		this.$ta = el("textarea", { rows: "1", placeholder: "Message", spellcheck: "true", autocorrect: "on", autocapitalize: "sentences", autocomplete: "on", inputmode: "text", enterkeyhint: "send" });
+		this.$ta.spellcheck = true;
+		// Tapping the message box means "I want to type": close the emoji panel so only the keyboard is left.
+		// "pointerdown" covers a box that already has focus (no focus event fires), "focus" covers the rest.
+		this.$ta.addEventListener("pointerdown", () => this.emoClose());
+		this.$ta.addEventListener("focus", () => this.emoClose());
 		this.$ta.addEventListener("input", () => {
 			this.$ta.style.height = "48px";
 			this.$ta.style.height = `${Math.min(this.$ta.scrollHeight, 112)}px`;
