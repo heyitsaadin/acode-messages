@@ -53,6 +53,11 @@ export class ProfileSettingsMethods {
 
 	// One step back: sub-pages go to their parent, the first page goes back to the profile. False when no page is open.
 	pfsBack() {
+		// The Avatar decoration page (opened from Edit profile) hands "back" to the editor that opened it.
+		if (this.pfsPage === "decopick" && this.dpBack) {
+			this.dpBack();
+			return true;
+		}
 		const up = UP[this.pfsPage];
 		if (!up) return false;
 		if (up === "profile") {
