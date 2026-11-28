@@ -152,6 +152,53 @@ export class ShopMethods {
 		return $pv;
 	}
 
+	/* ---------- favourites (kept on this device; each one is a small copy of the item so the list needs no server call) ---------- */
+
+	shopFavs() {
+		const r = ls.get(SHOP_FAVS_KEY);
+		return Array.isArray(r) ? r : [];
+	}
+
+	shopIsFav(item) {
+		return this.shopFavs().some((f) => f.id === item.id);
+	}
+
+	// Adds or removes it. Returns true when it is a favourite now.
+	shopFavToggle(item) {
+		const list = this.shopFavs();
+		const i = list.findIndex((f) => f.id === item.id);
+		if (i >= 0) list.splice(i, 1);
+		else list.unshift({ id: item.id, key: item.key, name: item.name, animated: !!item.animated, price: item.price || 0, creator: { name: item.creator?.name || "" } });
+		ls.set(SHOP_FAVS_KEY, list.slice(0, SHOP_FAVS_MAX));
+		return i < 0;
+	}
+
+	shopFavBtn(item) {
+		const $b = this.el("button", { class: `am-shop-fav${this.shopIsFav(item) ? " on" : ""}`, type: "button", "aria-label": "Favourite" });
+		$b.innerHTML = SHOP_HEART;
+		$b.onclick = () => {
+			const on = this.shopFavToggle(item);
+			$b.classList.toggle("on", on);
+			if (!on && this.shopTab === "favs") {
+				// on the Favourites page the card fades away, then the list is redrawn
+				$b.closest(".am-shop-card")?.classList.add("leave");
+				setTimeout(() => this.shopRender(), 200);
+			}
+		};
+		return $b;
+	}
+
+	// Swap a button's label for the spinner while its action runs (the button gets redrawn when it is done).
+	shopSpin($b) {
+		$b.style.minWidth = `${$b.offsetWidth}px`;
+		$b.style.height = `${$b.offsetHeight}px`;
+		$b.classList.add("spin");
+		$b.disabled = true;
+		const $s = this.el("span", { class: "am-spin sm" });
+		$s.style.setProperty("--c", "currentColor");
+		this.put($b, $s);
+	}
+
 	/* ---------- what is equipped ---------- */
 
 	// The key ("d12") of the decoration you have on right now, or null.
