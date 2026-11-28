@@ -94,7 +94,7 @@ export class ShopMethods {
 			}
 			done(out);
 		};
-		im.onerror = () => done(null);
+		im.onerror = () => done(null, true);
 		im.src = this.bannerSrc(src);
 	}
 
