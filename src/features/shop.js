@@ -42,7 +42,38 @@ export class ShopMethods {
 
 	// The first frame of a picture as a still image, so a grid of animated items stays calm and light.
 	// Calls done(dataUrl), or done(null) when it can't be made (the caller then just shows the live picture).
+	// Loads at most 4 pictures at a time and tries a failed one once more, so a big grid doesn't leave some of them blank.
 	shopStill(src, done) {
+		if (src.startsWith("/") && this.shopStills?.has(src)) return done(this.shopStills.get(src));
+		if (!this.shopQ) {
+			this.shopQ = [];
+			this.shopRun = 0;
+		}
+		this.shopQ.push({ src, done, tries: 0 });
+		this.shopPump();
+	}
+
+	shopPump() {
+		while (this.shopRun < 4 && this.shopQ.length) {
+			const job = this.shopQ.shift();
+			this.shopRun++;
+			let over = false;
+			let t = 0;
+			const end = (out, failed) => {
+				if (over) return;
+				over = true;
+				clearTimeout(t);
+				this.shopRun--;
+				if (failed && job.tries++ < 1) this.shopQ.push(job);
+				else job.done(out);
+				this.shopPump();
+			};
+			t = setTimeout(() => end(null, true), 15000); // a picture that never answers must not block the queue
+			this.shopStillNow(job.src, end);
+		}
+	}
+
+	shopStillNow(src, done) {
 		const keep = src.startsWith("/");
 		if (!this.shopStills) this.shopStills = new Map();
 		if (keep && this.shopStills.has(src)) return done(this.shopStills.get(src));
@@ -63,19 +94,23 @@ export class ShopMethods {
 			}
 			done(out);
 		};
-		im.onerror = () => done(null);
+		im.onerror = () => done(null, true);
 		im.src = this.bannerSrc(src);
 	}
 
 	// Animated pictures show their first frame until you tap the little play button. $layer is the element that has the
 	// picture as its background, $host is where the button goes.
-	shopAnimate($host, $layer, src, animated) {
-		if (!animated) return;
+	shopAnimate($host, $layer, src, animated, ready) {
+		if (!animated) return ready?.();
 		const live = $layer.style.backgroundImage;
 		let playing = false;
 		const still = () =>
 			this.shopStill(src, (s) => {
 				if (!playing) $layer.style.backgroundImage = s ? `url("${s}")` : live;
+				if (ready) {
+					ready();
+					ready = null;
+				}
 			});
 		$layer.style.backgroundImage = "none";
 		still();
@@ -95,9 +130,21 @@ export class ShopMethods {
 		const $a = this.avatar({ name: this.me.name, avatar_url: this.me.avatar_url }, size);
 		$a.dataset.deco = key; // only so the picture may stick out past the avatar's circle
 		const $layer = this.decoLayer(src);
-		$a.append($layer);
+		// until the picture has loaded, a shimmering ring stands where it will be; then the picture fades in
+		const $sk = el("span", { class: "am-sk am-deco-sk" });
+		$layer.style.opacity = "0";
+		const ready = () => {
+			$sk.remove();
+			$layer.style.opacity = "";
+		};
+		$a.append($layer, $sk);
 		const $pv = el("div", { class: "am-shop-pv" }, $a);
-		this.shopAnimate($pv, $layer, src, animated);
+		if (animated) this.shopAnimate($pv, $layer, src, animated, ready);
+		else {
+			const im = new Image();
+			im.onload = im.onerror = ready;
+			im.src = this.bannerSrc(src);
+		}
 		return $pv;
 	}
 
@@ -122,7 +169,7 @@ export class ShopMethods {
 
 	shopPage() {
 		const el = this.el.bind(this);
-		const ui = (this.shopUi = { $tabs: el("div", { class: "am-shop-tabs" }), $msg: el("div"), $body: el("div") });
+		const ui = (this.shopUi = { $tabs: el("div", { class: "am-shop-m" }), $hl: el("i"), btns: {}, $msg: el("div"), $body: el("div", { class: "am-shop-body" }) });
 		if (this.shopTab !== "mine" && !(this.shopTab === "review" && this.shopAdmin)) this.shopTab = "browse";
 		const note = this.shopNote;
 		this.shopNote = "";
@@ -137,10 +184,16 @@ export class ShopMethods {
 		if (!ui) return;
 		const tabs = [["browse", "Browse"], ["mine", "Mine"]];
 		if (this.shopAdmin) tabs.push(["review", "Review"]);
-		this.put(
-			ui.$tabs,
-			...tabs.map(([k, label]) => this.el("button", { class: `am-shop-tab${this.shopTab === k ? " on" : ""}`, type: "button", text: label, onclick: () => this.shopShow(k) })),
-		);
+		const nodes = [ui.$hl];
+		for (const [k, label] of tabs) {
+			if (!ui.btns[k]) ui.btns[k] = this.el("button", { type: "button", text: label, onclick: () => this.shopShow(k) });
+			ui.btns[k].classList.toggle("on", this.shopTab === k);
+			nodes.push(ui.btns[k]);
+		}
+		// the buttons are only put in when the set of tabs changes (Review appears for the admin), so the highlight glides instead of being rebuilt
+		if (ui.$tabs.children.length !== nodes.length) this.put(ui.$tabs, ...nodes);
+		ui.$tabs.style.setProperty("--n", String(tabs.length));
+		ui.$tabs.style.setProperty("--i", String(Math.max(0, tabs.findIndex(([k]) => k === this.shopTab))));
 	}
 
 	// A line under the tabs: red for a problem, plain for good news. Empty text clears it.
@@ -154,14 +207,22 @@ export class ShopMethods {
 	async shopShow(tab) {
 		const ui = this.shopUi;
 		if (!ui) return;
+		const prev = this.shopTab;
 		this.shopTab = tab;
 		this.shopPaintTabs();
 		this.shopSay("");
 		const key = this.shopKey(tab);
 		if (this.shopCache?.[key]) this.shopRender();
 		else {
-			const card = () => this.el("div", { class: "am-shop-card" }, this.sk(64, 64, 32), this.sk("70%", 12, 6), this.sk("50%", 10, 6));
-			this.put(ui.$body, this.el("div", { class: "am-shop-grid" }, card(), card(), card(), card()));
+			const card = () => this.el("div", { class: "am-shop-card" }, this.el("div", { class: "am-shop-pv" }, this.sk(104, 104, 52)), this.sk("70%", 14, 7), this.sk("50%", 11, 6), this.sk(86, 34, 17));
+			this.put(ui.$body, this.el("div", { class: "am-shop-grid" }, card(), card(), card(), card(), card(), card()));
+		}
+		// the page slides in from the side you are moving towards, like the emoji pages
+		if (prev && prev !== tab) {
+			const order = ["browse", "mine", "review"];
+			ui.$body.classList.remove("fwd", "back");
+			void ui.$body.offsetWidth;
+			ui.$body.classList.add(order.indexOf(tab) > order.indexOf(prev) ? "fwd" : "back");
 		}
 		const path = tab === "mine" ? "shop?view=mine&kind=decoration" : tab === "review" ? "shop?view=pending" : "shop?sort=new&limit=60&kind=decoration";
 		try {
@@ -302,7 +363,7 @@ export class ShopMethods {
 		return el(
 			"div",
 			{ class: `am-shop-card${on ? " on" : ""}` },
-			this.shopPreview(this.shopImg(item), item.animated, 64, item.key),
+			this.shopPreview(this.shopImg(item), item.animated, 104, item.key),
 			el("b", { text: item.name }),
 			el("small", { text: bits.join(" \u00B7 ") }),
 			...kids,
@@ -455,7 +516,7 @@ export class ShopMethods {
 		const $err = el("div", { class: "am-ferr" });
 		const $go = el("button", { class: "am-go", text: "Submit for review" });
 		const paint = () => {
-			this.put($pv, picked ? this.shopPreview(picked.image, picked.info.animated, 96, "d0") : el("div", { class: "am-shop-ph", text: "Your picture shows here" }));
+			this.put($pv, picked ? this.shopPreview(picked.image, picked.info.animated, 136, "d0") : el("div", { class: "am-shop-ph", text: "Your picture shows here" }));
 			$pick.textContent = picked ? "Choose a different picture" : "Choose picture";
 		};
 		$pick.onclick = () => {
