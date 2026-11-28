@@ -27,6 +27,7 @@ import { VoiceChatMethods } from "./features/voice-chat.js";
 import { CodeShareMethods } from "./features/code-share.js";
 import { InvitesMethods } from "./features/invites.js";
 import { EncryptionMethods } from "./features/encryption.js";
+import { ProjectMethods } from "./features/projects.js";
 import { PrivacyMethods } from "./features/privacy.js";
 import { OnboardingMethods } from "./features/onboarding.js";
 import { SoundMethods } from "./features/sounds.js";
