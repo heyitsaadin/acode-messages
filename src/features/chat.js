@@ -112,7 +112,7 @@ export class ChatMethods {
 			const p = c.peer;
 			return el("div", { class: "am-intro" }, this.avatar(p), el("h2", {}, p.name, ...this.badges(p)), el("p", { class: "at", text: `@${p.name}` }), el("p", { text: `This is the beginning of your direct message history with @${p.name}.` }), el("div", { class: "am-e2e" }, this.ico("lock", 14), el("span", { text: "End-to-end encrypted" })));
 		}
-		return el("div", { class: "am-intro" }, el("div", { class: "ic" }, this.ico("hash", 40)), el("h2", { text: `Welcome to #${c.name}!` }), el("p", { text: this.chanInfo()?.topic || `This is the start of the #${c.name} channel.` }));
+		return el("div", { class: "am-intro" }, el("div", { class: "ic" }, this.ico("hash", 40)), el("h2", { text: `Welcome to #${c.name}!` }), el("p", { text: this.chanInfo()?.topic || `This is the start of the #${c.name} channel.` }), this.projectOf(c) ? el("div", { class: "am-e2e" }, this.ico("lock", 14), el("span", { text: "Private project · End-to-end encrypted" })) : null);
 	}
 
 	resetList() {
