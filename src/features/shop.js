@@ -244,6 +244,7 @@ export class ShopMethods {
 		// the buttons are only put in when the set of tabs changes (Review appears for the admin), so the highlight glides instead of being rebuilt
 		if (ui.$tabs.children.length !== nodes.length) this.put(ui.$tabs, ...nodes);
 		ui.$tabs.style.setProperty("--n", String(tabs.length));
+		ui.$tabs.classList.toggle("n4", tabs.length > 3);
 		ui.$tabs.style.setProperty("--i", String(Math.max(0, tabs.findIndex(([k]) => k === this.shopTab))));
 	}
 
