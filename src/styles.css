@@ -757,6 +757,11 @@ button.am-chip{border:0;color:inherit;font:inherit;font-size:13px}
 .am-dp-t .n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .am-dp-t small{margin-top:-4px;font-size:11px;opacity:.6}
 .am-dp-empty{margin:0 22px;opacity:.6;font-size:14px;line-height:1.4}
+/* the whole card shimmers until its decoration has loaded, then the cover fades away */
+.am-dp-t{position:relative}
+.am-dp-cover{position:absolute;inset:0;z-index:5;border-radius:12px;pointer-events:none;background:linear-gradient(100deg,transparent 20%,rgba(127,127,127,.3) 50%,transparent 80%) 100% 0/300% 100% no-repeat,var(--secondary-color);animation:am-sh 1.4s ease-in-out infinite;transition:opacity .3s ease}
+.am-dp-cover.out{opacity:0}
+@media (prefers-reduced-motion:reduce){.am-dp-cover{animation:none}}
 .am-dp-pad{height:84px}
 .am-savepill .tx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.am-typ .wv i{animation:none;opacity:.7}}

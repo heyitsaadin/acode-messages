@@ -135,17 +135,20 @@ export class AvatarDecorationMethods {
 
 		// A shop decoration's picture takes a moment: a shimmering ring stands where it will be, then the picture fades in.
 		// still = true shows the first frame of an animated one (for the grids); the big preview keeps it moving.
-		const loading = ($a, it, still) => {
+		// With a done callback (the grid tiles) no ring is drawn: the whole card shimmers instead and done() is called once the picture is ready.
+		// Returns true when there is a picture to wait for.
+		const loading = ($a, it, still, done) => {
 			const $l = $a.querySelector(".am-deco-img");
-			if (!$l || !/^d\d/.test(it.key || "")) return;
+			if (!$l || !/^d\d/.test(it.key || "")) return false;
 			const live = $l.style.backgroundImage;
-			const $sk = el("span", { class: "am-sk am-deco-sk" });
+			const $sk = done ? null : el("span", { class: "am-sk am-deco-sk" });
 			$l.style.opacity = "0";
-			$a.append($sk);
+			if ($sk) $a.append($sk);
 			const ready = (s) => {
 				if (s) $l.style.backgroundImage = `url("${s}")`;
-				$sk.remove();
+				$sk?.remove();
 				$l.style.opacity = "";
+				done?.();
 			};
 			if (still && it.animated) {
 				$l.style.backgroundImage = "none";
@@ -158,9 +161,10 @@ export class AvatarDecorationMethods {
 				im.onload = im.onerror = () => ready();
 				im.src = this.bannerSrc(this.shopImg(it));
 			}
+			return true;
 		};
 		// a skeleton square while the shop is still coming in
-		const skTile = () => el("div", { class: "am-dp-t" }, this.sk(52, 52, 26), this.sk("70%", 12, 6), this.sk(34, 9, 5));
+		const skTile = () => el("div", { class: "am-dp-t" }, el("span", { style: "width:52px;height:52px" }), el("span", { style: "height:17px" }), el("span", { style: "height:12px" }), el("span", { class: "am-dp-cover" }));
 
 		// the preview: one big picture and four small ones, like Discord (with and without the online dot)
 		const paintTop = () => {
@@ -187,7 +191,12 @@ export class AvatarDecorationMethods {
 		const tile = (it) => {
 			const $a = this.avatar({ ...who, avatar_decoration: it.key }, 52);
 			// a grid of moving pictures is noisy and heavy: show the first frame here, the big preview above moves
-			loading($a, it, true);
+			// the whole card shimmers (a cover over it) until the decoration is fully loaded, then the cover fades away
+			const $cover = el("span", { class: "am-dp-cover" });
+			const waiting = loading($a, it, true, () => {
+				$cover.classList.add("out");
+				setTimeout(() => $cover.remove(), 320);
+			});
 			const status = () => (!mine() && !mineBad ? this.sk(34, 9, 5) : el("small", { text: owns(it) ? "Owned" : free(it) ? "Free" : "Locked" }));
 			const $b = el(
 				"button",
@@ -197,6 +206,7 @@ export class AvatarDecorationMethods {
 				it.key && !it.builtin ? status() : null,
 			);
 			$b.dataset.k = it.key || "";
+			if (waiting) $b.append($cover);
 			return $b;
 		};
 
