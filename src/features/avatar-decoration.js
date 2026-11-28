@@ -101,7 +101,8 @@ export class AvatarDecorationMethods {
 	// back(): leave without a change, done(key): apply the chosen one (null = none).
 	dpOpen({ who, current, back, done }) {
 		const el = this.el.bind(this);
-		const STEP = 24;
+		const SIMPLE_MAX = 6; // two rows of three, then a Show more button
+		const FAVS_MAX = 9; // three rows of three, then a Show more button
 		const seq = (this.dpSeq = (this.dpSeq || 0) + 1);
 		const alive = () => this.dpSeq === seq && this.pfsPage === "decopick";
 		const cache = () => this.shopCache || {};
