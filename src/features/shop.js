@@ -373,6 +373,8 @@ export class ShopMethods {
 					data.created = (data.created || []).filter((x) => x.id !== it.id);
 					data.owned = (data.owned || []).filter((x) => x.id !== it.id);
 					this.shopDrop("browse");
+					this.shopClaimed?.delete(it.id);
+					delete this.shopCache.favs;
 					if (this.me.avatar_decoration === it.key) this.state.user = { ...this.state.user, avatar_decoration: null };
 				});
 			const out = [create(), this.pfsLabel("Your collection")];
