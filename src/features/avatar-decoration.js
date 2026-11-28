@@ -200,13 +200,33 @@ export class AvatarDecorationMethods {
 			return $b;
 		};
 
+		// a group that shows only its first rows, with a button under it to open the rest (and fold it again)
+		const fold = (list, max, open, toggle) => {
+			const grid = el("div", { class: "am-dp-g" }, ...(open ? list : list.slice(0, max)).map(tile));
+			if (list.length <= max) return [grid];
+			const btn = el("div", { class: "am-shop-top", style: "padding-top:12px" }, el("button", { class: "am-pillb", type: "button", text: open ? "Show less" : `Show more (${list.length - max})`, onclick: toggle }));
+			return [grid, btn];
+		};
 		const paintSimple = () => {
 			const list = [{ key: null, name: "None" }, ...DECORATIONS.map((d) => ({ key: d.id, name: d.name, builtin: true }))];
-			this.put($simple, el("div", { class: "am-dp-g" }, ...list.map(tile)));
+			this.put(
+				$simple,
+				...fold(list, SIMPLE_MAX, simpleAll, () => {
+					simpleAll = !simpleAll;
+					paintSimple();
+				}),
+			);
 		};
 		const paintFavs = () => {
 			const list = this.shopFavs().filter(real);
-			this.put($favs, list.length ? el("div", { class: "am-dp-g" }, ...list.map(tile)) : el("div", { class: "am-dp-empty", text: "Tap the heart on a decoration in the shop to keep it here." }));
+			if (!list.length) return this.put($favs, el("div", { class: "am-dp-empty", text: "Tap the heart on a decoration in the shop to keep it here." }));
+			this.put(
+				$favs,
+				...fold(list, FAVS_MAX, favsAll, () => {
+					favsAll = !favsAll;
+					paintFavs();
+				}),
+			);
 		};
 		const paintShop = () => {
 			const data = cache()["browse:decoration"];
