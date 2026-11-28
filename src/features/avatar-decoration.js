@@ -206,6 +206,7 @@ export class AvatarDecorationMethods {
 				it.key && !it.builtin ? status() : null,
 			);
 			$b.dataset.k = it.key || "";
+			if (waiting) $b.append($cover);
 			return $b;
 		};
 
