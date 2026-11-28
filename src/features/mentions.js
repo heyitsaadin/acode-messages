@@ -236,6 +236,7 @@ export class MentionsMethods {
 			this.markRead(); // does nothing unless there is something new on screen and the chat is in front
 			this.syncN = (this.syncN || 0) + 1;
 			if (this.syncN % 6 === 0) this.reconcile();
+			this.rxTick(); // who reacted with what
 			this.pollTimer = setTimeout(() => this.poll(), more ? 0 : document.hidden ? 8000 : POLL_MS);
 		}
 	}
@@ -361,6 +362,7 @@ export class MentionsMethods {
 			head = el("div", { class: "am-mh" }, nm, ...this.badges(m), el("span", { class: "am-mt", text: t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }));
 		}
 		$row.append(el("div", { class: "am-mr" }, lead, el("div", { class: "am-mb" }, head, this.bubble(m, null, t, own))));
+		this.paintReactRow($row); // a row that is rebuilt (or loaded from the cache) gets its pills straight away
 		return $row;
 	}
 

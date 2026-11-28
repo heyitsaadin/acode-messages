@@ -300,6 +300,21 @@
 .am-mg .am-it+.am-it{border-top:1px solid rgba(127,127,127,.14)}
 .am-mprev{margin:0 14px 12px;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.12);font-size:14px;opacity:.85;max-height:64px;overflow:hidden;text-overflow:ellipsis}
 .am-mhint{text-align:center;font-size:13px;opacity:.55;margin:0 0 10px}
+/* reactions: a row of emoji squares at the top of the long-press menu (like Discord's), and the pills under a message */
+.am-rxq{display:flex;gap:6px;margin:2px 6px 10px}
+.am-rxq button{flex:1 1 0;min-width:0;height:48px;padding:0;border:0;border-radius:12px;background:rgba(127,127,127,.2);color:inherit;font:inherit;font-size:23px;line-height:1;transition:transform .12s,background-color .12s}
+.am-rxq button:active{background:rgba(127,127,127,.36);transform:scale(.88)}
+.am-rxq button.on{background:rgba(61,139,255,.3);box-shadow:inset 0 0 0 1.5px rgba(61,139,255,.8)}
+.am-rxq+.am-mhint{margin:0 0 12px}
+.am-rx{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+.am-rc{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid transparent;border-radius:9px;background:rgba(127,127,127,.18);color:inherit;font:inherit;font-size:13px;font-weight:600;line-height:1}
+.am-rc .e{font-size:15px}
+.am-rc.on{background:rgba(61,139,255,.22);border-color:rgba(61,139,255,.7)}
+.am-rc:active{background:rgba(127,127,127,.32)}
+/* double tap: a heart pops up in the middle of the message */
+.am-hpop{position:absolute;left:50%;top:50%;z-index:6;font-size:44px;line-height:1;pointer-events:none;transform:translate(-50%,-50%);animation:am-hpop .7s ease-out forwards}
+@keyframes am-hpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}55%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.am-rxq button{transition:none!important}.am-hpop{animation-duration:.01s!important}}
 /* emoji panel: sits under the message box, Discord style */
 .am-emo{display:none;flex-direction:column;height:min(340px,46vh);flex-shrink:0;padding:14px 10px 0;overflow:hidden;position:relative;background:var(--secondary-color);border-radius:20px 20px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.25)}
 .am-emo.show{display:flex}
