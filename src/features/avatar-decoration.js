@@ -194,7 +194,7 @@ export class AvatarDecorationMethods {
 				{ class: `am-dp-t${(pick || null) === (it.key || null) ? " on" : ""}`, type: "button", onclick: () => select(it.key) },
 				$a,
 				el("span", { class: "n", text: it.name }),
-				it.key && !it.builtin ? el("small", { text: owns(it) ? "Owned" : free(it) ? "Free" : "Locked" }) : null,
+				it.key && !it.builtin ? status() : null,
 			);
 			$b.dataset.k = it.key || "";
 			return $b;
