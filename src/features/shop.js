@@ -10,6 +10,9 @@ import { ls } from "../util.js";
 // The template picture (transparent PNG) lives in the repo in project/.
 const SHOP_TEMPLATE = "https://raw.githubusercontent.com/heyitsaadin/acode-messages/main/project/decoration-template.png";
 const SHOP_STILLS = 120; // first frames kept in memory
+const SHOP_FAVS_KEY = "am-shop-favs"; // your favourite decorations, kept on this device
+const SHOP_FAVS_MAX = 200;
+const SHOP_HEART = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
 
 const shopReadBytes = (file) =>
 	new Promise((resolve, reject) => {
