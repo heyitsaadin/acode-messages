@@ -207,14 +207,22 @@ export class ShopMethods {
 	async shopShow(tab) {
 		const ui = this.shopUi;
 		if (!ui) return;
+		const prev = this.shopTab;
 		this.shopTab = tab;
 		this.shopPaintTabs();
 		this.shopSay("");
 		const key = this.shopKey(tab);
 		if (this.shopCache?.[key]) this.shopRender();
 		else {
-			const card = () => this.el("div", { class: "am-shop-card" }, this.sk(64, 64, 32), this.sk("70%", 12, 6), this.sk("50%", 10, 6));
-			this.put(ui.$body, this.el("div", { class: "am-shop-grid" }, card(), card(), card(), card()));
+			const card = () => this.el("div", { class: "am-shop-card" }, this.el("div", { class: "am-shop-pv" }, this.sk(104, 104, 52)), this.sk("70%", 14, 7), this.sk("50%", 11, 6), this.sk(86, 34, 17));
+			this.put(ui.$body, this.el("div", { class: "am-shop-grid" }, card(), card(), card(), card(), card(), card()));
+		}
+		// the page slides in from the side you are moving towards, like the emoji pages
+		if (prev && prev !== tab) {
+			const order = ["browse", "mine", "review"];
+			ui.$body.classList.remove("fwd", "back");
+			void ui.$body.offsetWidth;
+			ui.$body.classList.add(order.indexOf(tab) > order.indexOf(prev) ? "fwd" : "back");
 		}
 		const path = tab === "mine" ? "shop?view=mine&kind=decoration" : tab === "review" ? "shop?view=pending" : "shop?sort=new&limit=60&kind=decoration";
 		try {
