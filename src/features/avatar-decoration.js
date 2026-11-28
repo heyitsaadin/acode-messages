@@ -186,17 +186,9 @@ export class AvatarDecorationMethods {
 		// one square in a group: the picture with the decoration, its name, and a small status for shop ones
 		const tile = (it) => {
 			const $a = this.avatar({ ...who, avatar_decoration: it.key }, 52);
-			if (it.animated && /^d\d/.test(it.key || "")) {
-				// a grid of moving pictures is noisy and heavy: show the first frame here, the big preview above moves
-				const $l = $a.querySelector(".am-deco-img");
-				if ($l) {
-					const live = $l.style.backgroundImage;
-					$l.style.backgroundImage = "none";
-					this.shopStill(this.shopImg(it), (s) => {
-						$l.style.backgroundImage = s ? `url("${s}")` : live;
-					});
-				}
-			}
+			// a grid of moving pictures is noisy and heavy: show the first frame here, the big preview above moves
+			loading($a, it, true);
+			const status = () => (!mine() && !mineBad ? this.sk(34, 9, 5) : el("small", { text: owns(it) ? "Owned" : free(it) ? "Free" : "Locked" }));
 			const $b = el(
 				"button",
 				{ class: `am-dp-t${(pick || null) === (it.key || null) ? " on" : ""}`, type: "button", onclick: () => select(it.key) },
