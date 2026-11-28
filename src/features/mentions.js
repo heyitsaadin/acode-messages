@@ -219,7 +219,7 @@ export class MentionsMethods {
 					.then((d) => ch === this.state.channel && this.refreshAuthors(d.messages || []))
 					.catch(() => {});
 			}
-			const { messages, typing } = await this.api(`messages?channel=${encodeURIComponent(ch.slug)}&after=${after}`);
+			const { messages, typing, pending_key: pendingKey } = await this.api(`messages?channel=${encodeURIComponent(ch.slug)}&after=${after}`);
 			await this.decryptMessages(ch, messages);
 			if (ch !== this.state.channel) return;
 			this.paintTyping(typing); // an older server sends nothing here, which just keeps the row hidden
