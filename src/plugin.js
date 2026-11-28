@@ -160,4 +160,5 @@ mixin(AcodeMessages, [
 	TypingMethods,
 	UnreadMethods,
 	AlertMethods,
+	ReactionsMethods,
 ]);
