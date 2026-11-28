@@ -8,7 +8,7 @@ const E2E_PREFIX = "e2e1:";
 const E2E_KEY_MS = 30000; // how long a fetched public key is trusted before asking the server again
 const E2E_LOCKED = "🔒 This message can't be decrypted on this device";
 
-const e2eToB64 = (u8) => {
+export const e2eToB64 = (u8) => {
 	let s = "";
 	for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
 	return btoa(s);
