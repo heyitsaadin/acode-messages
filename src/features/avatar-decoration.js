@@ -135,17 +135,20 @@ export class AvatarDecorationMethods {
 
 		// A shop decoration's picture takes a moment: a shimmering ring stands where it will be, then the picture fades in.
 		// still = true shows the first frame of an animated one (for the grids); the big preview keeps it moving.
-		const loading = ($a, it, still) => {
+		// With a done callback (the grid tiles) no ring is drawn: the whole card shimmers instead and done() is called once the picture is ready.
+		// Returns true when there is a picture to wait for.
+		const loading = ($a, it, still, done) => {
 			const $l = $a.querySelector(".am-deco-img");
-			if (!$l || !/^d\d/.test(it.key || "")) return;
+			if (!$l || !/^d\d/.test(it.key || "")) return false;
 			const live = $l.style.backgroundImage;
-			const $sk = el("span", { class: "am-sk am-deco-sk" });
+			const $sk = done ? null : el("span", { class: "am-sk am-deco-sk" });
 			$l.style.opacity = "0";
-			$a.append($sk);
+			if ($sk) $a.append($sk);
 			const ready = (s) => {
 				if (s) $l.style.backgroundImage = `url("${s}")`;
-				$sk.remove();
+				$sk?.remove();
 				$l.style.opacity = "";
+				done?.();
 			};
 			if (still && it.animated) {
 				$l.style.backgroundImage = "none";
