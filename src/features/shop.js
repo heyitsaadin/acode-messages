@@ -207,7 +207,7 @@ export class ShopMethods {
 	}
 
 	shopKey(tab) {
-		return tab === "review" ? "review" : `${tab}:decoration`;
+		return tab === "review" ? "review" : tab === "favs" ? "favs" : `${tab}:decoration`;
 	}
 
 	// Forget the cached lists of that tab.
