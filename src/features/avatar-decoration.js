@@ -133,6 +133,35 @@ export class AvatarDecorationMethods {
 		const $pillBtn = el("button", { type: "button" });
 		const $pill = el("div", { class: "am-savepill" }, $pillTx, $pillBtn);
 
+		// A shop decoration's picture takes a moment: a shimmering ring stands where it will be, then the picture fades in.
+		// still = true shows the first frame of an animated one (for the grids); the big preview keeps it moving.
+		const loading = ($a, it, still) => {
+			const $l = $a.querySelector(".am-deco-img");
+			if (!$l || !/^d\d/.test(it.key || "")) return;
+			const live = $l.style.backgroundImage;
+			const $sk = el("span", { class: "am-sk am-deco-sk" });
+			$l.style.opacity = "0";
+			$a.append($sk);
+			const ready = (s) => {
+				if (s) $l.style.backgroundImage = `url("${s}")`;
+				$sk.remove();
+				$l.style.opacity = "";
+			};
+			if (still && it.animated) {
+				$l.style.backgroundImage = "none";
+				this.shopStill(this.shopImg(it), (s) => {
+					if (!s) $l.style.backgroundImage = live;
+					ready(s);
+				});
+			} else {
+				const im = new Image();
+				im.onload = im.onerror = () => ready();
+				im.src = this.bannerSrc(this.shopImg(it));
+			}
+		};
+		// a skeleton square while the shop is still coming in
+		const skTile = () => el("div", { class: "am-dp-t" }, this.sk(52, 52, 26), this.sk("70%", 12, 6), this.sk(34, 9, 5));
+
 		// the preview: one big picture and four small ones, like Discord (with and without the online dot)
 		const paintTop = () => {
 			const it = this.dpInfo(pick);
