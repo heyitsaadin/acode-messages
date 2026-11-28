@@ -100,8 +100,8 @@ export class ShopMethods {
 
 	// Animated pictures show their first frame until you tap the little play button. $layer is the element that has the
 	// picture as its background, $host is where the button goes.
-	shopAnimate($host, $layer, src, animated) {
-		if (!animated) return;
+	shopAnimate($host, $layer, src, animated, ready) {
+		if (!animated) return ready?.();
 		const live = $layer.style.backgroundImage;
 		let playing = false;
 		const still = () =>
