@@ -107,6 +107,10 @@ export class ShopMethods {
 		const still = () =>
 			this.shopStill(src, (s) => {
 				if (!playing) $layer.style.backgroundImage = s ? `url("${s}")` : live;
+				if (ready) {
+					ready();
+					ready = null;
+				}
 			});
 		$layer.style.backgroundImage = "none";
 		still();
