@@ -110,6 +110,7 @@ export class EncryptionMethods {
 
 	// What goes over the wire: the text itself for groups, an encrypted envelope for DMs.
 	async e2eWire(ch, text) {
+		if (text && this.projectOf(ch)) return this.projectWire(ch, text);
 		if (ch?.kind !== "dm" || !text) return text;
 		if (!this.e2eSupported()) throw new Error("this device can't do encryption");
 		await this.e2ePublish();
