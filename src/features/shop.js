@@ -169,7 +169,7 @@ export class ShopMethods {
 
 	shopPage() {
 		const el = this.el.bind(this);
-		const ui = (this.shopUi = { $tabs: el("div", { class: "am-shop-tabs" }), $msg: el("div"), $body: el("div") });
+		const ui = (this.shopUi = { $tabs: el("div", { class: "am-shop-m" }), $hl: el("i"), btns: {}, $msg: el("div"), $body: el("div", { class: "am-shop-body" }) });
 		if (this.shopTab !== "mine" && !(this.shopTab === "review" && this.shopAdmin)) this.shopTab = "browse";
 		const note = this.shopNote;
 		this.shopNote = "";
