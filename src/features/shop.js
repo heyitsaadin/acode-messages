@@ -130,9 +130,21 @@ export class ShopMethods {
 		const $a = this.avatar({ name: this.me.name, avatar_url: this.me.avatar_url }, size);
 		$a.dataset.deco = key; // only so the picture may stick out past the avatar's circle
 		const $layer = this.decoLayer(src);
-		$a.append($layer);
+		// until the picture has loaded, a shimmering ring stands where it will be; then the picture fades in
+		const $sk = el("span", { class: "am-sk am-deco-sk" });
+		$layer.style.opacity = "0";
+		const ready = () => {
+			$sk.remove();
+			$layer.style.opacity = "";
+		};
+		$a.append($layer, $sk);
 		const $pv = el("div", { class: "am-shop-pv" }, $a);
-		this.shopAnimate($pv, $layer, src, animated);
+		if (animated) this.shopAnimate($pv, $layer, src, animated, ready);
+		else {
+			const im = new Image();
+			im.onload = im.onerror = ready;
+			im.src = this.bannerSrc(src);
+		}
 		return $pv;
 	}
 
