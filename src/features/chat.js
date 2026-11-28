@@ -32,7 +32,9 @@ export class ChatMethods {
 		this.refreshOnline();
 		this.resetList();
 		// Show the last conversation straight away; only fetch what's new.
-		const cache = c.kind === "dm" ? null : ls.get(`am-msgs:${c.slug}`);
+		const proj = this.projectOf(c);
+		if (proj && this.e2eSupported()) this.projSync(proj.id).catch(() => {}); // get the project key before the first poll needs it
+		const cache = c.kind === "dm" || proj ? null : ls.get(`am-msgs:${c.slug}`);
 		const fresh = cache?.list?.length && Date.now() - cache.at < 864e5;
 		if (fresh) this.append(cache.list, true);
 		else this.chatSkeleton();
