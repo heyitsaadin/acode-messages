@@ -276,7 +276,7 @@ export class ShopMethods {
 			void ui.$body.offsetWidth;
 			ui.$body.classList.add(order.indexOf(tab) > order.indexOf(prev) ? "fwd" : "back");
 		}
-		const path = tab === "mine" ? "shop?view=mine&kind=decoration" : tab === "review" ? "shop?view=pending" : "shop?sort=new&limit=60&kind=decoration";
+		const path = tab === "mine" || tab === "favs" ? "shop?view=mine&kind=decoration" : tab === "review" ? "shop?view=pending" : "shop?sort=new&limit=60&kind=decoration";
 		try {
 			const data = await this.api(path, { cache: "no-store" });
 			if (this.shopUi !== ui || this.shopTab !== tab) return;
