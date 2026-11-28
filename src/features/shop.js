@@ -184,10 +184,16 @@ export class ShopMethods {
 		if (!ui) return;
 		const tabs = [["browse", "Browse"], ["mine", "Mine"]];
 		if (this.shopAdmin) tabs.push(["review", "Review"]);
-		this.put(
-			ui.$tabs,
-			...tabs.map(([k, label]) => this.el("button", { class: `am-shop-tab${this.shopTab === k ? " on" : ""}`, type: "button", text: label, onclick: () => this.shopShow(k) })),
-		);
+		const nodes = [ui.$hl];
+		for (const [k, label] of tabs) {
+			if (!ui.btns[k]) ui.btns[k] = this.el("button", { type: "button", text: label, onclick: () => this.shopShow(k) });
+			ui.btns[k].classList.toggle("on", this.shopTab === k);
+			nodes.push(ui.btns[k]);
+		}
+		// the buttons are only put in when the set of tabs changes (Review appears for the admin), so the highlight glides instead of being rebuilt
+		if (ui.$tabs.children.length !== nodes.length) this.put(ui.$tabs, ...nodes);
+		ui.$tabs.style.setProperty("--n", String(tabs.length));
+		ui.$tabs.style.setProperty("--i", String(Math.max(0, tabs.findIndex(([k]) => k === this.shopTab))));
 	}
 
 	// A line under the tabs: red for a problem, plain for good news. Empty text clears it.
