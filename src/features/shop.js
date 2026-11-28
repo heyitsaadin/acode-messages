@@ -1,4 +1,5 @@
 import { DECO_LIMITS, cleanDecoName, decoInfo, decoProblem } from "../deco-image.js";
+import { ls } from "../util.js";
 
 // The shop: community-made avatar decorations, free for now.
 //   decorations     a 288x288 picture that frames a profile picture (equipped as "d12")
@@ -9,6 +10,9 @@ import { DECO_LIMITS, cleanDecoName, decoInfo, decoProblem } from "../deco-image
 // The template picture (transparent PNG) lives in the repo in project/.
 const SHOP_TEMPLATE = "https://raw.githubusercontent.com/heyitsaadin/acode-messages/main/project/decoration-template.png";
 const SHOP_STILLS = 120; // first frames kept in memory
+const SHOP_FAVS_KEY = "am-shop-favs"; // your favourite decorations, kept on this device
+const SHOP_FAVS_MAX = 200;
+const SHOP_HEART = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
 
 const shopReadBytes = (file) =>
 	new Promise((resolve, reject) => {
@@ -148,6 +152,53 @@ export class ShopMethods {
 		return $pv;
 	}
 
+	/* ---------- favourites (kept on this device; each one is a small copy of the item so the list needs no server call) ---------- */
+
+	shopFavs() {
+		const r = ls.get(SHOP_FAVS_KEY);
+		return Array.isArray(r) ? r : [];
+	}
+
+	shopIsFav(item) {
+		return this.shopFavs().some((f) => f.id === item.id);
+	}
+
+	// Adds or removes it. Returns true when it is a favourite now.
+	shopFavToggle(item) {
+		const list = this.shopFavs();
+		const i = list.findIndex((f) => f.id === item.id);
+		if (i >= 0) list.splice(i, 1);
+		else list.unshift({ id: item.id, key: item.key, name: item.name, animated: !!item.animated, price: item.price || 0, creator: { name: item.creator?.name || "" } });
+		ls.set(SHOP_FAVS_KEY, list.slice(0, SHOP_FAVS_MAX));
+		return i < 0;
+	}
+
+	shopFavBtn(item) {
+		const $b = this.el("button", { class: `am-shop-fav${this.shopIsFav(item) ? " on" : ""}`, type: "button", "aria-label": "Favourite" });
+		$b.innerHTML = SHOP_HEART;
+		$b.onclick = () => {
+			const on = this.shopFavToggle(item);
+			$b.classList.toggle("on", on);
+			if (!on && this.shopTab === "favs") {
+				// on the Favourites page the card fades away, then the list is redrawn
+				$b.closest(".am-shop-card")?.classList.add("leave");
+				setTimeout(() => this.shopRender(), 200);
+			}
+		};
+		return $b;
+	}
+
+	// Swap a button's label for the spinner while its action runs (the button gets redrawn when it is done).
+	shopSpin($b) {
+		$b.style.minWidth = `${$b.offsetWidth}px`;
+		$b.style.height = `${$b.offsetHeight}px`;
+		$b.classList.add("spin");
+		$b.disabled = true;
+		const $s = this.el("span", { class: "am-spin sm" });
+		$s.style.setProperty("--c", "currentColor");
+		this.put($b, $s);
+	}
+
 	/* ---------- what is equipped ---------- */
 
 	// The key ("d12") of the decoration you have on right now, or null.
@@ -156,7 +207,7 @@ export class ShopMethods {
 	}
 
 	shopKey(tab) {
-		return tab === "review" ? "review" : `${tab}:decoration`;
+		return tab === "review" ? "review" : tab === "favs" ? "favs" : `${tab}:decoration`;
 	}
 
 	// Forget the cached lists of that tab.
@@ -170,7 +221,7 @@ export class ShopMethods {
 	shopPage() {
 		const el = this.el.bind(this);
 		const ui = (this.shopUi = { $tabs: el("div", { class: "am-shop-m" }), $hl: el("i"), btns: {}, $msg: el("div"), $body: el("div", { class: "am-shop-body" }) });
-		if (this.shopTab !== "mine" && !(this.shopTab === "review" && this.shopAdmin)) this.shopTab = "browse";
+		if (this.shopTab !== "mine" && this.shopTab !== "favs" && !(this.shopTab === "review" && this.shopAdmin)) this.shopTab = "browse";
 		const note = this.shopNote;
 		this.shopNote = "";
 		this.shopPaintTabs();
@@ -182,7 +233,7 @@ export class ShopMethods {
 	shopPaintTabs() {
 		const ui = this.shopUi;
 		if (!ui) return;
-		const tabs = [["browse", "Browse"], ["mine", "Mine"]];
+		const tabs = [["browse", "Browse"], ["favs", "Favourites"], ["mine", "Mine"]];
 		if (this.shopAdmin) tabs.push(["review", "Review"]);
 		const nodes = [ui.$hl];
 		for (const [k, label] of tabs) {
@@ -193,6 +244,7 @@ export class ShopMethods {
 		// the buttons are only put in when the set of tabs changes (Review appears for the admin), so the highlight glides instead of being rebuilt
 		if (ui.$tabs.children.length !== nodes.length) this.put(ui.$tabs, ...nodes);
 		ui.$tabs.style.setProperty("--n", String(tabs.length));
+		ui.$tabs.classList.toggle("n4", tabs.length > 3);
 		ui.$tabs.style.setProperty("--i", String(Math.max(0, tabs.findIndex(([k]) => k === this.shopTab))));
 	}
 
@@ -219,12 +271,12 @@ export class ShopMethods {
 		}
 		// the page slides in from the side you are moving towards, like the emoji pages
 		if (prev && prev !== tab) {
-			const order = ["browse", "mine", "review"];
+			const order = ["browse", "favs", "mine", "review"];
 			ui.$body.classList.remove("fwd", "back");
 			void ui.$body.offsetWidth;
 			ui.$body.classList.add(order.indexOf(tab) > order.indexOf(prev) ? "fwd" : "back");
 		}
-		const path = tab === "mine" ? "shop?view=mine&kind=decoration" : tab === "review" ? "shop?view=pending" : "shop?sort=new&limit=60&kind=decoration";
+		const path = tab === "mine" || tab === "favs" ? "shop?view=mine&kind=decoration" : tab === "review" ? "shop?view=pending" : "shop?sort=new&limit=60&kind=decoration";
 		try {
 			const data = await this.api(path, { cache: "no-store" });
 			if (this.shopUi !== ui || this.shopTab !== tab) return;
@@ -303,6 +355,15 @@ export class ShopMethods {
 			return;
 		}
 
+		if (this.shopTab === "favs") {
+			// data here is your collection (what you own); the favourites themselves live on this device
+			const have = new Set([...(data.owned || []), ...(data.created || [])].map((x) => x.id));
+			const items = this.shopFavs().map((f) => ({ ...f, owned: have.has(f.id) || !!this.shopClaimed?.has(f.id) }));
+			if (!items.length) this.put(ui.$body, empty("No favourites yet", "Tap the heart on a decoration to keep it here."));
+			else this.put(ui.$body, grid(items, (it) => this.shopCardEl(it, this.shopUseBtn(it))));
+			return;
+		}
+
 		if (this.shopTab === "mine") {
 			const owned = deco(data.owned);
 			const created = deco(data.created);
@@ -312,6 +373,8 @@ export class ShopMethods {
 					data.created = (data.created || []).filter((x) => x.id !== it.id);
 					data.owned = (data.owned || []).filter((x) => x.id !== it.id);
 					this.shopDrop("browse");
+					this.shopClaimed?.delete(it.id);
+					delete this.shopCache.favs;
 					if (this.me.avatar_decoration === it.key) this.state.user = { ...this.state.user, avatar_decoration: null };
 				});
 			const out = [create(), this.pfsLabel("Your collection")];
@@ -360,9 +423,11 @@ export class ShopMethods {
 		const bits = [`by ${item.creator?.name || "someone"}`];
 		if (item.animated) bits.push("animated");
 		const on = this.shopEquippedKey() === item.key;
+		const canFav = this.shopTab !== "review" && (!item.status || item.status === "approved");
 		return el(
 			"div",
 			{ class: `am-shop-card${on ? " on" : ""}` },
+			canFav ? this.shopFavBtn(item) : null,
 			this.shopPreview(this.shopImg(item), item.animated, 104, item.key),
 			el("b", { text: item.name }),
 			el("small", { text: bits.join(" \u00B7 ") }),
@@ -378,10 +443,13 @@ export class ShopMethods {
 		if (!item.owned && !free) $b.disabled = true;
 		$b.onclick = () =>
 			this.shopDo(async () => {
+				this.shopSpin($b);
 				if (!item.owned) {
 					await this.api("shop", { method: "POST", body: JSON.stringify({ action: "claim", id: item.id }) });
 					item.owned = true;
 					item.claims = (item.claims || 0) + 1;
+					if (!this.shopClaimed) this.shopClaimed = new Set();
+					this.shopClaimed.add(item.id);
 					this.shopDrop("mine"); // reload your collection next time
 				} else await this.shopEquip(on ? null : item.key);
 			});
