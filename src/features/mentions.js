@@ -235,7 +235,10 @@ export class MentionsMethods {
 		if (this.$page && this.view === "chat" && ch === this.state.channel) {
 			this.markRead(); // does nothing unless there is something new on screen and the chat is in front
 			this.syncN = (this.syncN || 0) + 1;
-			if (this.syncN % 6 === 0) this.reconcile();
+			if (this.syncN % 6 === 0) {
+				this.reconcile();
+				if (this.projectOf(ch)) this.loadHome(true); // picks up joins and leaves, so a new key reaches everyone quickly
+			}
 			this.rxTick(); // who reacted with what
 			this.pollTimer = setTimeout(() => this.poll(), more ? 0 : document.hidden ? 8000 : POLL_MS);
 		}
