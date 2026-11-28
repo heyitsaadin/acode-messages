@@ -43,13 +43,14 @@ export class MessageActionsMethods {
 				return;
 			}
 			cancel();
-			// double tap your own message to edit it, like Discord
+			// double tap your own message to edit it, or someone else's to ❤️ it, like Discord
 			const $r = e.target.closest?.(".am-row");
 			if (!$r || e.target.closest("img,button,.am-rp,.am-av,.am-who,.am-mn")) return;
 			const now = Date.now();
-			if (lastTap.id === $r.dataset.id && now - lastTap.at < 320 && $r.dataset.own) {
+			if (lastTap.id === $r.dataset.id && now - lastTap.at < 320) {
 				lastTap = { id: null, at: 0 };
-				this.startEdit($r._m);
+				if ($r.dataset.own) this.startEdit($r._m);
+				else this.rxHeart($r);
 			} else lastTap = { id: $r.dataset.id, at: now };
 		});
 		L.addEventListener("touchcancel", cancel, { passive: true });
