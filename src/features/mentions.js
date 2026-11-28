@@ -225,7 +225,7 @@ export class MentionsMethods {
 			this.paintTyping(typing); // an older server sends nothing here, which just keeps the row hidden
 			if (first && !messages.length) {
 				if (this.lastId) this.$list.querySelectorAll(".am-skwrap").forEach((n) => n.remove());
-				else this.chatNote("No messages yet. Say hi!");
+				else this.chatNote(pendingKey ? "Waiting for a member to share the project key with you. It happens automatically when one of them opens Acode Messages." : "No messages yet. Say hi!");
 			}
 			if (messages.length) this.append(messages, first);
 			more = !!after && messages.length >= 100;
