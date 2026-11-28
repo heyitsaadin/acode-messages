@@ -116,8 +116,11 @@ export class AvatarDecorationMethods {
 		};
 		const free = (it) => !(it.price > 0);
 		let pick = current || null;
-		let shown = STEP;
+		let simpleAll = false;
+		let favsAll = false;
 		let shopErr = "";
+		let shopMore = true; // the shop is still being fetched page by page
+		let mineBad = false; // your collection could not be loaded
 		let busy = false;
 
 		const $err = el("div", { class: "am-ferr" });
