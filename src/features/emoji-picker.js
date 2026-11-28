@@ -93,6 +93,11 @@ export class EmojiPickerMethods {
 		}
 	}
 
+	// Hide the panel (the message box was tapped, so the keyboard takes its place).
+	emoClose() {
+		if (this.$emo?.classList.contains("show")) this.$emo.classList.remove("show");
+	}
+
 	// Slide to a page: the highlight glides, the pages slide, nothing is rebuilt.
 	emoSetMode(id) {
 		const i = Math.max(0, EMO_MODES.findIndex(([m]) => m === id));
