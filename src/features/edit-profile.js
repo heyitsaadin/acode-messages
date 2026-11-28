@@ -62,6 +62,8 @@ export class EditProfileMethods {
 		}
 	}
 
+	// The editor is laid out like Discord's: a header (close, title, Save), your picture and banner, then rows.
+	// "Avatar decoration" is one row that opens its own page (see dpOpen in avatar-decoration.js).
 	editProfile(info0) {
 		const el = this.el.bind(this);
 		const u = this.me;
@@ -75,15 +77,14 @@ export class EditProfileMethods {
 		const $ban = el("div", { class: "am-ed-ban" });
 		const $av = el("div", { class: "am-ed-av" });
 		const $acts = el("div", { class: "am-acts" });
-		const $decos = el("div", { class: "am-decos" });
+		const $decoBox = el("div", { class: "am-sgrp" });
 		const $err = el("div", { class: "am-ferr" });
 		const $name = el("input", { class: "am-inp", placeholder: "Display name", maxlength: "32", autocapitalize: "off" });
 		const $about = el("textarea", { class: "am-inp", placeholder: "Tell people a little about yourself", maxlength: "190" });
 		const $cnt = el("div", { class: "am-cnt" });
-		const $save = el("button", { class: "am-go", text: "Save changes" });
-		// Floating pill at the bottom of the sheet: appears as soon as anything changed, so saving is hard to miss.
-		const $pillBtn = el("button", { text: "Save" });
-		const $pill = el("div", { class: "am-savepill" }, el("span", { text: "Save your changes" }), $pillBtn);
+		// Header: close, title and a Save button that lights up as soon as anything changed.
+		const $saveBtn = el("button", { class: "sv", type: "button", text: "Save" });
+		const $head = el("div", { class: "am-ehd" }, el("button", { class: "am-btn", type: "button", "aria-label": "Close", onclick: () => this.closeSheet() }, this.ico("close", 24)), el("h3", { text: "Edit profile" }), $saveBtn);
 		const busy = {}; // "avatar" / "banner" while that picture is being processed
 		let saving = false;
 		// Public / private choice. Only shown when the server reports one (it needs migration 012).
@@ -117,10 +118,14 @@ export class EditProfileMethods {
 		};
 		const syncDirty = () => {
 			const working = Object.values(busy).some(Boolean);
-			$pill.classList.toggle("show", Object.keys(changes()).length > 0);
-			$pillBtn.disabled = working || saving;
-			if (saving) $pillBtn.replaceChildren(this.spinner("sm"), "Saving…");
-			else $pillBtn.textContent = working ? "Processing…" : "Save";
+			const dirty = Object.keys(changes()).length > 0;
+			$saveBtn.disabled = !dirty || working || saving;
+			$saveBtn.classList.toggle("on", dirty && !working && !saving);
+			if (saving) {
+				const $s = this.spinner("sm");
+				$s.style.setProperty("--c", "currentColor");
+				$saveBtn.replaceChildren($s, "Saving…");
+			} else $saveBtn.textContent = working ? "Processing…" : "Save";
 		};
 		const count = () => {
 			$cnt.textContent = `${$about.value.length}/190`;
@@ -158,6 +163,49 @@ export class EditProfileMethods {
 		};
 		const pickAvatar = () => pick("avatar", 256, 256, 110000, "avatar");
 		const pickBanner = () => pick("banner", 960, 320, 270000, "banner");
+
+		// The picture and name as they would look right now (used by the decoration row and its page).
+		const whoNow = () => ({ name: $name.value.trim() || cur.name, avatar_url: draft.avatar === null ? acodeAvatar : val("avatar") });
+
+		// The "Avatar decoration" row. A decoration saved earlier may be a shop one we don't know the name of yet:
+		// load your collection once to find it.
+		let triedMine = false;
+		const paintDeco = () => {
+			const key = val("decoration");
+			this.put($decoBox, this.dpRow(whoNow(), key, () => openDeco()));
+			if (key && this.dpInfo(key).unknown && !triedMine) {
+				triedMine = true;
+				this.dpFetchMine().then(paintDeco).catch(() => {});
+			}
+		};
+
+		// Going to the decoration page and back swaps the sheet's content. The editor's elements are kept, so
+		// nothing you typed is lost, and the scroll position is put back.
+		let scrollY = 0;
+		const showEditor = (dir) => {
+			this.pfsSwap(dir, () => {
+				$pg.className = `am-spg ${dir}`;
+				this.openSheet(true, "", [$pg]);
+				this.$sheet?.querySelector(".am-sx")?.remove(); // the header has its own close button
+				if (this.$sheet) this.$sheet.scrollTop = scrollY;
+			});
+		};
+		const openDeco = () => {
+			scrollY = this.$sheet?.scrollTop || 0;
+			this.pfsSwap("fwd", () =>
+				this.dpOpen({
+					who: whoNow(),
+					current: val("decoration") || null,
+					back: () => showEditor("back"),
+					done: (key) => {
+						draft.decoration = key;
+						media();
+						showEditor("back");
+					},
+				}),
+			);
+		};
+
 		const media = () => {
 			const banner = val("banner");
 			const avatar = draft.avatar === null ? acodeAvatar : val("avatar");
@@ -166,10 +214,7 @@ export class EditProfileMethods {
 			const loading = () => el("div", { class: "am-ed-load" }, this.spinner());
 			this.put($ban, banner ? img(banner) : null, el("div", { class: "am-ed-cam b" }, this.ico("image", 16)), busy.banner ? loading() : null);
 			this.put($av, this.avatar({ ...who, avatar_decoration: deco }, 90), el("div", { class: "am-ed-cam" }, this.ico("image", 16)), busy.avatar ? loading() : null);
-			this.put($decos, ...this.decoTiles(who, deco, (d) => {
-				draft.decoration = d;
-				media();
-			}));
+			paintDeco();
 			const customAvatar = draft.avatar !== undefined ? !!draft.avatar : !!mine.avatar_url;
 			this.put(
 				$acts,
@@ -214,39 +259,35 @@ export class EditProfileMethods {
 				return;
 			}
 			saving = true;
-			$save.disabled = true;
-			$save.textContent = "Saving…";
 			$err.textContent = "";
 			syncDirty();
 			try {
 				const { user: nu } = await this.api("me", { method: "POST", body: JSON.stringify(body) });
 				this.applyMe(nu);
-				$pill.classList.remove("show");
 				this.closeSheet();
 				this.paintHome();
 				this.refreshHome();
 				this.profile(this.me, true);
 			} catch (e) {
 				$err.textContent = /HTTP 404/.test(e.message) ? "Your server doesn't support profile editing yet. Update acode-messages-server first." : e.message;
-				$save.disabled = false;
-				$save.textContent = "Save changes";
+				if (this.$sheet) this.$sheet.scrollTop = 0; // the message is at the top, under the header
 				saving = false;
 				syncDirty();
 			}
 		};
-		$save.onclick = save;
-		$pillBtn.onclick = save;
-		media();
-		count();
-		paintVis();
+		$saveBtn.onclick = save;
 		const gifNote = `GIFs work too: up to ${Math.round(GIF_LIMITS.avatar.bytes / 1000)} KB for a picture, ${Math.round(GIF_LIMITS.banner.bytes / 1000)} KB for a banner, and ${GIF_LIMITS.maxMs / 1000} seconds long.`;
-		this.openSheet(true, "", [
+		const $pg = el(
+			"div",
+			{ class: "am-spg" },
+			$head,
+			$err,
 			$ban,
 			$av,
 			$acts,
 			el("div", { class: "am-sub", style: "margin:10px 18px 0", text: gifNote }),
 			el("div", { class: "am-fl", text: "Avatar decoration" }),
-			$decos,
+			$decoBox,
 			el("div", { class: "am-fl", text: "Display name" }),
 			$name,
 			el("div", { class: "am-sub", style: "margin:4px 18px 0", text: "Leave empty to use your Acode account name." }),
@@ -254,10 +295,13 @@ export class EditProfileMethods {
 			$about,
 			$cnt,
 			$vis,
-			$err,
-			$save,
-			el("div", { class: "am-savebar" }, $pill),
-		]);
+			el("div", { style: "height:18px" }),
+		);
+		media();
+		count();
+		paintVis();
+		this.openSheet(true, "", [$pg]);
+		this.$sheet?.querySelector(".am-sx")?.remove(); // the header has its own close button
 		// Opened from settings with nothing loaded yet: fetch the saved values in the background.
 		if (!info0) {
 			this.api(`profile?user=${id}`, { cache: "no-store" })
