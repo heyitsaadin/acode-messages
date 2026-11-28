@@ -441,6 +441,7 @@ export class ShopMethods {
 		if (!item.owned && !free) $b.disabled = true;
 		$b.onclick = () =>
 			this.shopDo(async () => {
+				this.shopSpin($b);
 				if (!item.owned) {
 					await this.api("shop", { method: "POST", body: JSON.stringify({ action: "claim", id: item.id }) });
 					item.owned = true;
