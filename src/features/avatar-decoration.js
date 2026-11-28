@@ -101,7 +101,8 @@ export class AvatarDecorationMethods {
 	// back(): leave without a change, done(key): apply the chosen one (null = none).
 	dpOpen({ who, current, back, done }) {
 		const el = this.el.bind(this);
-		const STEP = 24;
+		const SIMPLE_MAX = 6; // two rows of three, then a Show more button
+		const FAVS_MAX = 9; // three rows of three, then a Show more button
 		const seq = (this.dpSeq = (this.dpSeq || 0) + 1);
 		const alive = () => this.dpSeq === seq && this.pfsPage === "decopick";
 		const cache = () => this.shopCache || {};
@@ -115,8 +116,11 @@ export class AvatarDecorationMethods {
 		};
 		const free = (it) => !(it.price > 0);
 		let pick = current || null;
-		let shown = STEP;
+		let simpleAll = false;
+		let favsAll = false;
 		let shopErr = "";
+		let shopMore = true; // the shop is still being fetched page by page
+		let mineBad = false; // your collection could not be loaded
 		let busy = false;
 
 		const $err = el("div", { class: "am-ferr" });
@@ -129,6 +133,35 @@ export class AvatarDecorationMethods {
 		const $pillBtn = el("button", { type: "button" });
 		const $pill = el("div", { class: "am-savepill" }, $pillTx, $pillBtn);
 
+		// A shop decoration's picture takes a moment: a shimmering ring stands where it will be, then the picture fades in.
+		// still = true shows the first frame of an animated one (for the grids); the big preview keeps it moving.
+		const loading = ($a, it, still) => {
+			const $l = $a.querySelector(".am-deco-img");
+			if (!$l || !/^d\d/.test(it.key || "")) return;
+			const live = $l.style.backgroundImage;
+			const $sk = el("span", { class: "am-sk am-deco-sk" });
+			$l.style.opacity = "0";
+			$a.append($sk);
+			const ready = (s) => {
+				if (s) $l.style.backgroundImage = `url("${s}")`;
+				$sk.remove();
+				$l.style.opacity = "";
+			};
+			if (still && it.animated) {
+				$l.style.backgroundImage = "none";
+				this.shopStill(this.shopImg(it), (s) => {
+					if (!s) $l.style.backgroundImage = live;
+					ready(s);
+				});
+			} else {
+				const im = new Image();
+				im.onload = im.onerror = () => ready();
+				im.src = this.bannerSrc(this.shopImg(it));
+			}
+		};
+		// a skeleton square while the shop is still coming in
+		const skTile = () => el("div", { class: "am-dp-t" }, this.sk(52, 52, 26), this.sk("70%", 12, 6), this.sk(34, 9, 5));
+
 		// the preview: one big picture and four small ones, like Discord (with and without the online dot)
 		const paintTop = () => {
 			const it = this.dpInfo(pick);
@@ -138,6 +171,7 @@ export class AvatarDecorationMethods {
 				el("div", { class: "am-dp-top" }, el("div", { class: "am-dp-big" }, this.avatar(u, 120)), el("div", { class: "am-dp-sm" }, this.avw(u, 44, false), this.avw(u, 44, true), this.avw(u, 30, false), this.avw(u, 30, true))),
 			);
 			this.put($nm, el("b", { text: pick ? it.name : "No decoration" }), el("small", { text: it.sub }));
+			$top.querySelectorAll(".am-av").forEach(($a) => loading($a, it, false));
 		};
 
 		const mark = () => $pg.querySelectorAll(".am-dp-t").forEach(($b) => $b.classList.toggle("on", $b.dataset.k === (pick || "")));
@@ -152,53 +186,58 @@ export class AvatarDecorationMethods {
 		// one square in a group: the picture with the decoration, its name, and a small status for shop ones
 		const tile = (it) => {
 			const $a = this.avatar({ ...who, avatar_decoration: it.key }, 52);
-			if (it.animated && /^d\d/.test(it.key || "")) {
-				// a grid of moving pictures is noisy and heavy: show the first frame here, the big preview above moves
-				const $l = $a.querySelector(".am-deco-img");
-				if ($l) {
-					const live = $l.style.backgroundImage;
-					$l.style.backgroundImage = "none";
-					this.shopStill(this.shopImg(it), (s) => {
-						$l.style.backgroundImage = s ? `url("${s}")` : live;
-					});
-				}
-			}
+			// a grid of moving pictures is noisy and heavy: show the first frame here, the big preview above moves
+			loading($a, it, true);
+			const status = () => (!mine() && !mineBad ? this.sk(34, 9, 5) : el("small", { text: owns(it) ? "Owned" : free(it) ? "Free" : "Locked" }));
 			const $b = el(
 				"button",
 				{ class: `am-dp-t${(pick || null) === (it.key || null) ? " on" : ""}`, type: "button", onclick: () => select(it.key) },
 				$a,
 				el("span", { class: "n", text: it.name }),
-				it.key && !it.builtin ? el("small", { text: owns(it) ? "Owned" : free(it) ? "Free" : "Locked" }) : null,
+				it.key && !it.builtin ? status() : null,
 			);
 			$b.dataset.k = it.key || "";
 			return $b;
 		};
 
+		// a group that shows only its first rows, with a button under it to open the rest (and fold it again)
+		const fold = (list, max, open, toggle) => {
+			const grid = el("div", { class: "am-dp-g" }, ...(open ? list : list.slice(0, max)).map(tile));
+			if (list.length <= max) return [grid];
+			const btn = el("div", { class: "am-shop-top", style: "padding-top:12px" }, el("button", { class: "am-pillb", type: "button", text: open ? "Show less" : `Show more (${list.length - max})`, onclick: toggle }));
+			return [grid, btn];
+		};
 		const paintSimple = () => {
 			const list = [{ key: null, name: "None" }, ...DECORATIONS.map((d) => ({ key: d.id, name: d.name, builtin: true }))];
-			this.put($simple, el("div", { class: "am-dp-g" }, ...list.map(tile)));
+			this.put(
+				$simple,
+				...fold(list, SIMPLE_MAX, simpleAll, () => {
+					simpleAll = !simpleAll;
+					paintSimple();
+				}),
+			);
 		};
 		const paintFavs = () => {
 			const list = this.shopFavs().filter(real);
-			this.put($favs, list.length ? el("div", { class: "am-dp-g" }, ...list.map(tile)) : el("div", { class: "am-dp-empty", text: "Tap the heart on a decoration in the shop to keep it here." }));
+			if (!list.length) return this.put($favs, el("div", { class: "am-dp-empty", text: "Tap the heart on a decoration in the shop to keep it here." }));
+			this.put(
+				$favs,
+				...fold(list, FAVS_MAX, favsAll, () => {
+					favsAll = !favsAll;
+					paintFavs();
+				}),
+			);
 		};
 		const paintShop = () => {
 			const data = cache()["browse:decoration"];
 			if (!data) {
 				if (shopErr) return this.put($shop, el("div", { class: "am-dp-empty", text: shopErr }));
-				const sk = () => el("div", { class: "am-dp-t" }, this.sk(52, 52, 26), this.sk("70%", 12, 6));
-				return this.put($shop, el("div", { class: "am-dp-g" }, sk(), sk(), sk()));
+				return this.put($shop, el("div", { class: "am-dp-g" }, ...Array.from({ length: 9 }, skTile)));
 			}
 			const list = (data.items || []).filter(real);
-			if (!list.length) return this.put($shop, el("div", { class: "am-dp-empty", text: "Nothing in the shop yet." }));
-			const more =
-				list.length > shown
-					? el("div", { class: "am-shop-top", style: "padding-top:12px" }, el("button", { class: "am-pillb", type: "button", text: "Show more", onclick: () => {
-								shown += STEP;
-								paintShop();
-							} }))
-					: null;
-			this.put($shop, el("div", { class: "am-dp-g" }, ...list.slice(0, shown).map(tile)), more);
+			if (!list.length && !shopMore) return this.put($shop, el("div", { class: "am-dp-empty", text: "Nothing in the shop yet." }));
+			// every decoration is shown; while more pages are still loading, a row of skeletons waits at the end
+			this.put($shop, el("div", { class: "am-dp-g" }, ...list.map(tile), ...(shopMore ? Array.from({ length: 3 }, skTile) : [])));
 		};
 
 		// the bar at the bottom: shows once the choice differs from what is set now
@@ -284,20 +323,46 @@ export class AvatarDecorationMethods {
 					paintShop();
 					sync();
 				})
-				.catch(() => {});
+				.catch(() => {
+					mineBad = true;
+					if (!alive()) return;
+					paintFavs();
+					paintShop();
+				});
 		}
-		this.api("shop?sort=new&limit=60&kind=decoration", { cache: "no-store" })
-			.then((d) => {
-				this.shopCache = { ...(this.shopCache || {}), "browse:decoration": d };
+
+		// The whole shop: the first page paints as soon as it arrives, the rest follow until the server says there is no more.
+		(async () => {
+			const base = "shop?sort=new&limit=60&kind=decoration";
+			let d;
+			try {
+				d = await this.api(base, { cache: "no-store" });
+			} catch (e) {
+				shopMore = false;
+				if (!alive() || cache()["browse:decoration"]) return;
+				shopErr = /HTTP 404/.test(e.message) ? "Your server doesn't have the shop yet." : "Couldn't load the shop. Check your connection.";
+				return paintShop();
+			}
+			const all = { ...d, items: [...(d.items || [])], more: !!d.more };
+			this.shopCache = { ...(this.shopCache || {}), "browse:decoration": all };
+			while (all.more) {
 				if (!alive()) return;
 				paintShop();
 				sync();
-			})
-			.catch((e) => {
-				if (!alive() || cache()["browse:decoration"]) return;
-				shopErr = /HTTP 404/.test(e.message) ? "Your server doesn't have the shop yet." : "Couldn't load the shop. Check your connection.";
-				paintShop();
-			});
+				try {
+					const n = await this.api(`${base}&offset=${all.items.length}`, { cache: "no-store" });
+					const got = n.items || [];
+					all.items.push(...got);
+					all.more = !!n.more && got.length > 0;
+				} catch {
+					all.more = false; // keep what we have
+				}
+			}
+			shopMore = false;
+			if (!alive()) return;
+			paintShop();
+			sync();
+		})();
 	}
 
 	/* ---------- GIF pictures ---------- */
