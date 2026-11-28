@@ -516,7 +516,7 @@ export class ShopMethods {
 		const $err = el("div", { class: "am-ferr" });
 		const $go = el("button", { class: "am-go", text: "Submit for review" });
 		const paint = () => {
-			this.put($pv, picked ? this.shopPreview(picked.image, picked.info.animated, 96, "d0") : el("div", { class: "am-shop-ph", text: "Your picture shows here" }));
+			this.put($pv, picked ? this.shopPreview(picked.image, picked.info.animated, 136, "d0") : el("div", { class: "am-shop-ph", text: "Your picture shows here" }));
 			$pick.textContent = picked ? "Choose a different picture" : "Choose picture";
 		};
 		$pick.onclick = () => {
