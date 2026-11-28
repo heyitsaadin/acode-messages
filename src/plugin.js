@@ -150,6 +150,7 @@ mixin(AcodeMessages, [
 	CodeShareMethods,
 	InvitesMethods,
 	EncryptionMethods,
+	ProjectMethods,
 	PrivacyMethods,
 	OnboardingMethods,
 	SoundMethods,
