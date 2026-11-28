@@ -42,7 +42,38 @@ export class ShopMethods {
 
 	// The first frame of a picture as a still image, so a grid of animated items stays calm and light.
 	// Calls done(dataUrl), or done(null) when it can't be made (the caller then just shows the live picture).
+	// Loads at most 4 pictures at a time and tries a failed one once more, so a big grid doesn't leave some of them blank.
 	shopStill(src, done) {
+		if (src.startsWith("/") && this.shopStills?.has(src)) return done(this.shopStills.get(src));
+		if (!this.shopQ) {
+			this.shopQ = [];
+			this.shopRun = 0;
+		}
+		this.shopQ.push({ src, done, tries: 0 });
+		this.shopPump();
+	}
+
+	shopPump() {
+		while (this.shopRun < 4 && this.shopQ.length) {
+			const job = this.shopQ.shift();
+			this.shopRun++;
+			let over = false;
+			let t = 0;
+			const end = (out, failed) => {
+				if (over) return;
+				over = true;
+				clearTimeout(t);
+				this.shopRun--;
+				if (failed && job.tries++ < 1) this.shopQ.push(job);
+				else job.done(out);
+				this.shopPump();
+			};
+			t = setTimeout(() => end(null, true), 15000); // a picture that never answers must not block the queue
+			this.shopStillNow(job.src, end);
+		}
+	}
+
+	shopStillNow(src, done) {
 		const keep = src.startsWith("/");
 		if (!this.shopStills) this.shopStills = new Map();
 		if (keep && this.shopStills.has(src)) return done(this.shopStills.get(src));
