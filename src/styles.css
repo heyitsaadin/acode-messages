@@ -732,4 +732,31 @@ button.am-chip{border:0;color:inherit;font:inherit;font-size:13px}
 .am-typ .wv i:nth-child(3){animation-delay:.28s}
 .am-typ .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.72}
 @keyframes am-wave{0%,55%,100%{transform:translateY(0);opacity:.45}28%{transform:translateY(-4px);opacity:1}}
+/* Edit profile: Discord-style header (close, title, Save) that stays at the top while you scroll */
+.am-ehd{position:sticky;top:0;z-index:7;display:flex;align-items:center;gap:4px;padding:10px 10px 8px 8px;background:var(--secondary-color);border-bottom:1px solid rgba(127,127,127,.16)}
+.am-sheet .am-ehd h3{flex:1;min-width:0;margin:0;font-size:20px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-ehd .sv{display:flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:9px 14px;background:transparent;color:var(--active-color,#2f6fed);font:inherit;font-size:16px;font-weight:700;opacity:.4;transition:opacity .18s}
+.am-ehd .sv.on{opacity:1}
+.am-ehd .sv.on:active{background:rgba(127,127,127,.22)}
+.am-ehd .sv:disabled{pointer-events:none}
+/* the "Avatar decoration" row: your picture with the decoration, its name, an arrow */
+.am-dp-row{min-height:68px}
+.am-dp-th{display:flex;align-items:center;justify-content:center;width:56px;flex-shrink:0}
+/* the Avatar decoration page */
+.am-sth.st{position:sticky;top:0;z-index:7;background:var(--secondary-color);padding-bottom:8px}
+.am-dp-top{display:flex;align-items:center;justify-content:center;gap:34px;padding:50px 18px 6px}
+.am-dp-big{display:flex}
+.am-dp-sm{display:grid;grid-template-columns:auto auto;gap:18px 22px;align-items:center;justify-items:center}
+.am-dp-nm{text-align:center;padding:18px 18px 2px}
+.am-dp-nm b{display:block;font-size:21px;font-weight:700}
+.am-dp-nm small{display:block;margin-top:3px;opacity:.65;font-size:14px}
+.am-dp-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 18px}
+.am-dp-t{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:22px 4px 10px;border:2px solid transparent;border-radius:14px;background:rgba(127,127,127,.14);color:inherit;font:inherit;font-size:13px}
+.am-dp-t:active{background:rgba(127,127,127,.24)}
+.am-dp-t.on{border-color:var(--active-color,#2f6fed);background:rgba(127,127,127,.08)}
+.am-dp-t .n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.am-dp-t small{margin-top:-4px;font-size:11px;opacity:.6}
+.am-dp-empty{margin:0 22px;opacity:.6;font-size:14px;line-height:1.4}
+.am-dp-pad{height:84px}
+.am-savepill .tx{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.am-typ .wv i{animation:none;opacity:.7}}
