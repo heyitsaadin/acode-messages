@@ -363,7 +363,7 @@ export class ShopMethods {
 		return el(
 			"div",
 			{ class: `am-shop-card${on ? " on" : ""}` },
-			this.shopPreview(this.shopImg(item), item.animated, 64, item.key),
+			this.shopPreview(this.shopImg(item), item.animated, 104, item.key),
 			el("b", { text: item.name }),
 			el("small", { text: bits.join(" \u00B7 ") }),
 			...kids,
