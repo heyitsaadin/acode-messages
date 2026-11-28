@@ -148,6 +148,10 @@ export class EncryptionMethods {
 
 	// Decrypts a batch of messages from a DM in place. Groups are left alone.
 	async decryptMessages(ch, list) {
+		if (Array.isArray(list) && this.e2eSupported()) {
+			const proj = this.projectOf(ch);
+			if (proj) return this.projectDecrypt(proj, list);
+		}
 		if (ch?.kind !== "dm" || !Array.isArray(list) || !this.e2eSupported()) return list;
 		const pid = this.dmPeerId(ch);
 		if (pid == null) return list;
