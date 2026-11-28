@@ -225,7 +225,7 @@ export class MessageActionsMethods {
 		if (this.sending) return;
 		this.sending = true;
 		try {
-			const isDm = this.state.channel?.kind === "dm";
+			const isDm = this.state.channel?.kind === "dm" || !!this.projectOf(this.state.channel); // DMs and projects are encrypted
 			const r = await this.mutate("edit", m, { content: await this.e2eWire(this.state.channel, content) });
 			const nm = r?.message || {};
 			// In a DM the server only has the ciphertext, so show what was typed.
