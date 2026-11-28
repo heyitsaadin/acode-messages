@@ -232,19 +232,12 @@ export class AvatarDecorationMethods {
 			const data = cache()["browse:decoration"];
 			if (!data) {
 				if (shopErr) return this.put($shop, el("div", { class: "am-dp-empty", text: shopErr }));
-				const sk = () => el("div", { class: "am-dp-t" }, this.sk(52, 52, 26), this.sk("70%", 12, 6));
-				return this.put($shop, el("div", { class: "am-dp-g" }, sk(), sk(), sk()));
+				return this.put($shop, el("div", { class: "am-dp-g" }, ...Array.from({ length: 9 }, skTile)));
 			}
 			const list = (data.items || []).filter(real);
-			if (!list.length) return this.put($shop, el("div", { class: "am-dp-empty", text: "Nothing in the shop yet." }));
-			const more =
-				list.length > shown
-					? el("div", { class: "am-shop-top", style: "padding-top:12px" }, el("button", { class: "am-pillb", type: "button", text: "Show more", onclick: () => {
-								shown += STEP;
-								paintShop();
-							} }))
-					: null;
-			this.put($shop, el("div", { class: "am-dp-g" }, ...list.slice(0, shown).map(tile)), more);
+			if (!list.length && !shopMore) return this.put($shop, el("div", { class: "am-dp-empty", text: "Nothing in the shop yet." }));
+			// every decoration is shown; while more pages are still loading, a row of skeletons waits at the end
+			this.put($shop, el("div", { class: "am-dp-g" }, ...list.map(tile), ...(shopMore ? Array.from({ length: 3 }, skTile) : [])));
 		};
 
 		// the bar at the bottom: shows once the choice differs from what is set now
