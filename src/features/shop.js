@@ -446,6 +446,8 @@ export class ShopMethods {
 					await this.api("shop", { method: "POST", body: JSON.stringify({ action: "claim", id: item.id }) });
 					item.owned = true;
 					item.claims = (item.claims || 0) + 1;
+					if (!this.shopClaimed) this.shopClaimed = new Set();
+					this.shopClaimed.add(item.id);
 					this.shopDrop("mine"); // reload your collection next time
 				} else await this.shopEquip(on ? null : item.key);
 			});
