@@ -355,6 +355,15 @@ export class ShopMethods {
 			return;
 		}
 
+		if (this.shopTab === "favs") {
+			// data here is your collection (what you own); the favourites themselves live on this device
+			const have = new Set([...(data.owned || []), ...(data.created || [])].map((x) => x.id));
+			const items = this.shopFavs().map((f) => ({ ...f, owned: have.has(f.id) || !!this.shopClaimed?.has(f.id) }));
+			if (!items.length) this.put(ui.$body, empty("No favourites yet", "Tap the heart on a decoration to keep it here."));
+			else this.put(ui.$body, grid(items, (it) => this.shopCardEl(it, this.shopUseBtn(it))));
+			return;
+		}
+
 		if (this.shopTab === "mine") {
 			const owned = deco(data.owned);
 			const created = deco(data.created);
