@@ -164,7 +164,7 @@ export class AvatarDecorationMethods {
 			return true;
 		};
 		// a skeleton square while the shop is still coming in
-		const skTile = () => el("div", { class: "am-dp-t" }, this.sk(52, 52, 26), this.sk("70%", 12, 6), this.sk(34, 9, 5));
+		const skTile = () => el("div", { class: "am-dp-t" }, el("span", { style: "width:52px;height:52px" }), el("span", { style: "height:17px" }), el("span", { style: "height:12px" }), el("span", { class: "am-dp-cover" }));
 
 		// the preview: one big picture and four small ones, like Discord (with and without the online dot)
 		const paintTop = () => {
