@@ -161,6 +161,7 @@ export class AvatarDecorationMethods {
 				im.onload = im.onerror = () => ready();
 				im.src = this.bannerSrc(this.shopImg(it));
 			}
+			return true;
 		};
 		// a skeleton square while the shop is still coming in
 		const skTile = () => el("div", { class: "am-dp-t" }, this.sk(52, 52, 26), this.sk("70%", 12, 6), this.sk(34, 9, 5));
