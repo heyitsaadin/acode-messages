@@ -143,6 +143,7 @@ export class MentionsMethods {
 		const c = this.state.channel;
 		if (!c) return;
 		if (c.kind !== "dm" && this.isMuted(this.group)) return this.flash(`You're muted ${this.untilText(this.group.muted_until)}`);
+		if (this.projectOf(c)) return this.flash("Projects are text only for now. Photos, voice messages and files can't be encrypted yet.");
 		const inCall = !!this.voice && this.voice.slug === c.slug;
 		this.sheet(
 			"Add to message",
