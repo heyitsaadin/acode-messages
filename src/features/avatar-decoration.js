@@ -171,6 +171,7 @@ export class AvatarDecorationMethods {
 				el("div", { class: "am-dp-top" }, el("div", { class: "am-dp-big" }, this.avatar(u, 120)), el("div", { class: "am-dp-sm" }, this.avw(u, 44, false), this.avw(u, 44, true), this.avw(u, 30, false), this.avw(u, 30, true))),
 			);
 			this.put($nm, el("b", { text: pick ? it.name : "No decoration" }), el("small", { text: it.sub }));
+			$top.querySelectorAll(".am-av").forEach(($a) => loading($a, it, false));
 		};
 
 		const mark = () => $pg.querySelectorAll(".am-dp-t").forEach(($b) => $b.classList.toggle("on", $b.dataset.k === (pick || "")));
