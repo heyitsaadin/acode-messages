@@ -63,6 +63,20 @@
 /* a shimmering ring stands where a decoration will be until its picture has loaded, then the picture fades in */
 .am-deco-sk{position:absolute;inset:-10%;border-radius:50%;z-index:2;pointer-events:none;-webkit-mask:radial-gradient(farthest-side,transparent 82%,#000 84%);mask:radial-gradient(farthest-side,transparent 82%,#000 84%)}
 .am-deco-img{transition:opacity .28s ease}
+.am-shop-m.n4 button{font-size:13px}
+/* favourite heart in the corner of a card */
+.am-shop-card{position:relative}
+.am-shop-fav{position:absolute;top:6px;right:6px;z-index:5;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.55;transition:color .2s,opacity .2s}
+.am-shop-fav:active{background:rgba(127,127,127,.25)}
+.am-shop-fav.on{color:#ed4245;opacity:1;animation:am-heart .36s cubic-bezier(.3,.8,.3,1)}
+.am-shop-fav.on svg{fill:currentColor}
+@keyframes am-heart{0%{transform:scale(.6)}55%{transform:scale(1.25)}100%{transform:none}}
+.am-shop-card.leave{animation:am-shop-leave .2s ease forwards;pointer-events:none}
+@keyframes am-shop-leave{to{opacity:0;transform:scale(.94)}}
+/* a button that shows the spinner while its action runs */
+.am-pillb.spin{display:inline-flex;align-items:center;justify-content:center}
+.am-pillb.spin:disabled{opacity:1}
+@media (prefers-reduced-motion:reduce){.am-shop-fav,.am-shop-fav.on,.am-shop-card.leave{animation:none!important;transition:none!important}}
 @media (prefers-reduced-motion:reduce){.am-shop-m i,.am-shop-m button,.am-deco-img{transition:none!important}.am-shop-body{animation:none!important}}
 .am-shop-top{display:flex;justify-content:center;gap:8px;padding:0 18px 12px}
 .am-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 18px 18px}
