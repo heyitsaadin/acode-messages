@@ -421,9 +421,11 @@ export class ShopMethods {
 		const bits = [`by ${item.creator?.name || "someone"}`];
 		if (item.animated) bits.push("animated");
 		const on = this.shopEquippedKey() === item.key;
+		const canFav = this.shopTab !== "review" && (!item.status || item.status === "approved");
 		return el(
 			"div",
 			{ class: `am-shop-card${on ? " on" : ""}` },
+			canFav ? this.shopFavBtn(item) : null,
 			this.shopPreview(this.shopImg(item), item.animated, 104, item.key),
 			el("b", { text: item.name }),
 			el("small", { text: bits.join(" \u00B7 ") }),
