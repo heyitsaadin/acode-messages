@@ -79,6 +79,18 @@
 .am-shop-star.on{color:#f5c542;opacity:1;animation:am-heart .36s cubic-bezier(.3,.8,.3,1)}
 .am-shop-star.on svg{fill:currentColor}
 @media (prefers-reduced-motion:reduce){.am-shop-star,.am-shop-star.on{animation:none!important;transition:none!important}}
+/* plugin admin only: the master switch for ads in the shop (gold = on). The row is empty, and hidden, for everyone else */
+.am-shop-ads{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:rgba(127,127,127,.12)}
+.am-shop-ads:empty{display:none}
+.am-shop-ads .tx{min-width:0}
+.am-shop-ads b{display:block;font-size:14px}
+.am-shop-ads small{display:block;opacity:.7;font-size:12px}
+.am-shop-sw{position:relative;flex:none;width:46px;height:26px;padding:0;border:0;border-radius:13px;background:rgba(127,127,127,.4);transition:background .2s}
+.am-shop-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.am-shop-sw.on{background:#f5c542}
+.am-shop-sw.on i{transform:translateX(20px)}
+.am-shop-sw:disabled{opacity:.5}
+@media (prefers-reduced-motion:reduce){.am-shop-sw,.am-shop-sw i{transition:none}}
 @keyframes am-shop-leave{to{opacity:0;transform:scale(.94)}}
 /* a button that shows the spinner while its action runs */
 .am-pillb.spin{display:inline-flex;align-items:center;justify-content:center}
