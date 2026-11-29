@@ -531,6 +531,7 @@ export class ShopMethods {
 			"div",
 			{ class: `am-shop-card${on ? " on" : ""}` },
 			canFav ? this.shopFavBtn(item) : null,
+			this.shopStarBtn(item),
 			this.shopPreview(this.shopImg(item), item.animated, 104, item.key),
 			el("b", { text: item.name }),
 			el("small", { text: bits.join(" \u00B7 ") }),
