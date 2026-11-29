@@ -54,7 +54,7 @@ export class NetworkMethods {
 				this.loginError = "not logged in";
 				return this.cachedUser();
 			}
-			return normUser(u);
+			return this.accRemember(normUser(u));
 		} catch (e) {
 			this.loginError = e.message;
 			return this.cachedUser();
