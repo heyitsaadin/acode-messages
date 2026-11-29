@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.2
+
+- Fixed the emoji panel: tapping the message box after picking an emoji now opens the keyboard on the first tap. Before, the first tap only closed the panel and you had to tap again to type.
+
 ## 1.15.0
 
 - New: projects. Tap + and choose "Create a project" for a private, invite-only group where every message is end-to-end encrypted.
