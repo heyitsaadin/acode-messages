@@ -72,6 +72,13 @@
 .am-shop-fav.on svg{fill:currentColor}
 @keyframes am-heart{0%{transform:scale(.6)}55%{transform:scale(1.25)}100%{transform:none}}
 .am-shop-card.leave{animation:am-shop-leave .2s ease forwards;pointer-events:none}
+/* plugin admin only: a star in the top-left corner that marks an item as "watch an ad to get it" (gold = needs an ad) */
+.am-shop-star{position:absolute;top:6px;left:6px;z-index:5;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.45;transition:color .2s,opacity .2s}
+.am-shop-star:active{background:rgba(127,127,127,.25)}
+.am-shop-star:disabled{opacity:.3}
+.am-shop-star.on{color:#f5c542;opacity:1;animation:am-heart .36s cubic-bezier(.3,.8,.3,1)}
+.am-shop-star.on svg{fill:currentColor}
+@media (prefers-reduced-motion:reduce){.am-shop-star,.am-shop-star.on{animation:none!important;transition:none!important}}
 @keyframes am-shop-leave{to{opacity:0;transform:scale(.94)}}
 /* a button that shows the spinner while its action runs */
 .am-pillb.spin{display:inline-flex;align-items:center;justify-content:center}
