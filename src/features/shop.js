@@ -300,6 +300,7 @@ export class ShopMethods {
 			if (/^Watch the ad/.test(e.message)) {
 				item.ad = true;
 				this.shopSetAd(item.id, true);
+				this.shopAds = true; // the server just told us ads are on
 				throw new Error("This one needs an ad now. Tap Watch ad to get it.");
 			}
 			throw e;
