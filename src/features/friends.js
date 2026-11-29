@@ -131,7 +131,8 @@ export class FriendsMethods {
 		const $box = el("div", { class: "am-nbody" });
 		const draw = () => {
 			const reqs = this.state.home.requests || [];
-			if (!reqs.length) {
+			const invs = this.state.home.project_invites || [];
+			if (!reqs.length && !invs.length) {
 				this.put(
 					$box,
 					el(
