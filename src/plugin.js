@@ -58,6 +58,7 @@ export class AcodeMessages {
 		const t = ls.get("am-token");
 		this.token = t && Date.now() - t.at < TOKEN_MS - 60000 ? t.t : null;
 		this.tokenAt = this.token ? t.at : 0;
+		this.accSync(); // a token left over from another Acode account must not be reused
 	}
 
 	get settings() {
