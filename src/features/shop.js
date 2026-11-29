@@ -207,6 +207,90 @@ export class ShopMethods {
 		return $b;
 	}
 
+	/* ---------- ads: which items need a watched ad (the plugin admin chooses) ---------- */
+
+	// Plugin admin only: a star in the top-left corner of a card. Gold means "watch an ad to get it", grey means plain free.
+	// Everyone else gets null here, so the star is never even drawn for them (and the server refuses the change anyway).
+	shopStarBtn(item) {
+		if (!this.shopAdmin || !item.id || (item.status && item.status !== "approved")) return null;
+		const $b = this.el("button", { class: `am-shop-star${item.ad ? " on" : ""}`, type: "button", "aria-label": "Needs an ad to get it" });
+		$b.innerHTML = SHOP_STAR;
+		$b.onclick = async () => {
+			const next = !item.ad;
+			$b.disabled = true;
+			this.shopSay("");
+			try {
+				await this.api("shop", { method: "POST", body: JSON.stringify({ action: "setad", id: item.id, ad: next }) });
+				this.shopSetAd(item.id, next);
+				item.ad = next;
+				$b.classList.toggle("on", next);
+				this.shopSay(next ? `${item.name} now needs an ad to get.` : `${item.name} is plain free again.`, true);
+			} catch (e) {
+				this.shopSay(/HTTP 404/.test(e.message) ? "Your server doesn't have this yet. Update acode-messages-server first." : e.message);
+			}
+			$b.disabled = false;
+		};
+		return $b;
+	}
+
+	// The same item sits in several places (the Browse list, your collection, the saved Favourites): keep them all the same.
+	shopSetAd(id, on) {
+		for (const data of Object.values(this.shopCache || {})) {
+			for (const list of [data?.items, data?.owned, data?.created]) {
+				for (const it of list || []) if (it.id === id) it.ad = on;
+			}
+		}
+		const favs = this.shopFavs();
+		let hit = false;
+		for (const f of favs) {
+			if (f.id === id) {
+				f.ad = on;
+				hit = true;
+			}
+		}
+		if (hit) ls.set(SHOP_FAVS_KEY, favs);
+	}
+
+	// Getting an item: a plain claim, or the ad first when the item needs one.
+	// The caller marks the item as owned afterwards.
+	async shopGet(item) {
+		if (item.ad) return this.shopWatchAd(item);
+		try {
+			await this.api("shop", { method: "POST", body: JSON.stringify({ action: "claim", id: item.id }) });
+		} catch (e) {
+			// the saved copy in Favourites can be out of date: the admin may have marked this one as needing an ad since
+			if (/^Watch the ad/.test(e.message)) {
+				item.ad = true;
+				this.shopSetAd(item.id, true);
+				throw new Error("This one needs an ad now. Tap Watch ad to get it.");
+			}
+			throw e;
+		}
+	}
+
+	// Opens the ad page in the browser, then asks the server every few seconds (and right when you come back to the app)
+	// whether the ad was finished. When it was, the token it gave is spent on the claim.
+	async shopWatchAd(item) {
+		const api = (body) => this.api("shop", { method: "POST", body: JSON.stringify(body) });
+		const start = await api({ action: "adstart", id: item.id });
+		if (start.owned) return; // you already have it
+		const ui = this.shopUi;
+		window.open(start.url, "_system");
+		this.shopSay(`Watch the ad (about ${start.wait || 20} seconds), then come back here. The decoration is added by itself.`, true);
+		const until = Date.now() + SHOP_AD_WAIT_MS;
+		while (Date.now() < until) {
+			await shopWait(3000);
+			if (this.shopUi !== ui) throw new Error(""); // the shop was closed; nothing to claim for
+			const s = await api({ action: "adstatus", token: start.token });
+			if (s.done) {
+				await api({ action: "claim", id: item.id, adToken: start.token });
+				this.shopSay("Thanks for watching! It is yours now.", true);
+				return;
+			}
+		}
+		throw new Error("The ad was not finished in time. Tap the button to try again.");
+	}
+
 	// Swap a button's label for the spinner while its action runs (the button gets redrawn when it is done).
 	shopSpin($b) {
 		$b.style.minWidth = `${$b.offsetWidth}px`;
