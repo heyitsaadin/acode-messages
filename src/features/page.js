@@ -50,9 +50,20 @@ export class PageMethods {
 		this.$ta = el("textarea", { rows: "1", placeholder: "Message", spellcheck: "true", autocorrect: "on", autocapitalize: "sentences", autocomplete: "on", inputmode: "text", enterkeyhint: "send" });
 		this.$ta.spellcheck = true;
 		// Tapping the message box means "I want to type": close the emoji panel so only the keyboard is left.
-		// "pointerdown" covers a box that already has focus (no focus event fires), "focus" covers the rest.
-		this.$ta.addEventListener("pointerdown", () => this.emoClose());
-		this.$ta.addEventListener("focus", () => this.emoClose());
+		// The panel must NOT disappear while the tap is still happening: it is part of the layout, so the page
+		// would jump under the finger, the tap would miss the box and the keyboard would never open (a second tap
+		// was needed). So the panel is closed only once the tap is done (click), never on pointerdown.
+		// "focus" covers code that focuses the box; it waits a tick so it can't land in the middle of a tap.
+		this.$ta.addEventListener("focus", () => setTimeout(() => this.emoClose(), 0));
+		this.$ta.addEventListener("click", () => {
+			if (!this.$emo?.classList.contains("show")) return;
+			this.emoClose();
+			// The box can already have focus with the keyboard hidden (the panel was standing in for it), and then
+			// a tap alone doesn't bring the keyboard back. Focus it again so it opens on this first tap.
+			const ta = this.$ta;
+			if (ta.getRootNode().activeElement === ta) ta.blur();
+			ta.focus({ preventScroll: true });
+		});
 		this.$ta.addEventListener("input", () => {
 			this.$ta.style.height = "48px";
 			this.$ta.style.height = `${Math.min(this.$ta.scrollHeight, 112)}px`;
