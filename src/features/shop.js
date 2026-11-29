@@ -292,7 +292,7 @@ export class ShopMethods {
 	// Getting an item: a plain claim, or the ad first when the item needs one.
 	// The caller marks the item as owned afterwards.
 	async shopGet(item) {
-		if (item.ad) return this.shopWatchAd(item);
+		if (this.shopNeedsAd(item)) return this.shopWatchAd(item);
 		try {
 			await this.api("shop", { method: "POST", body: JSON.stringify({ action: "claim", id: item.id }) });
 		} catch (e) {
