@@ -81,7 +81,7 @@ export class NetworkMethods {
 				if (t) {
 					this.token = t;
 					this.tokenAt = Date.now();
-					ls.set("am-token", { t, at: Date.now() });
+					ls.set("am-token", { t, at: Date.now(), uid: jwtUid(t) });
 				} else if (!this.token || Date.now() - this.tokenAt >= TOKEN_MS) {
 					// Nothing usable left: try again in 30s rather than 5 minutes.
 					this.token = null;
