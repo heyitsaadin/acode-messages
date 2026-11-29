@@ -187,7 +187,7 @@ export class ShopMethods {
 		const list = this.shopFavs();
 		const i = list.findIndex((f) => f.id === item.id);
 		if (i >= 0) list.splice(i, 1);
-		else list.unshift({ id: item.id, key: item.key, name: item.name, animated: !!item.animated, price: item.price || 0, creator: { name: item.creator?.name || "" } });
+		else list.unshift({ id: item.id, key: item.key, name: item.name, animated: !!item.animated, price: item.price || 0, ad: !!item.ad, creator: { name: item.creator?.name || "" } });
 		ls.set(SHOP_FAVS_KEY, list.slice(0, SHOP_FAVS_MAX));
 		return i < 0;
 	}
