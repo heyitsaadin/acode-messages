@@ -37,6 +37,7 @@ export class ProfileSettingsMethods {
 		const pages = {
 			main: () => this.pfsMain(),
 			account: () => this.pfsAccount(),
+			accounts: () => this.pfsAccounts(),
 			name: () => this.pfsName(),
 			appearance: () => this.pfsAppearance(),
 			sounds: () => this.pfsSounds(),
