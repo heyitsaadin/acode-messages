@@ -549,7 +549,7 @@ export class ShopMethods {
 			this.shopDo(async () => {
 				this.shopSpin($b);
 				if (!item.owned) {
-					await this.api("shop", { method: "POST", body: JSON.stringify({ action: "claim", id: item.id }) });
+					await this.shopGet(item);
 					item.owned = true;
 					item.claims = (item.claims || 0) + 1;
 					if (!this.shopClaimed) this.shopClaimed = new Set();
