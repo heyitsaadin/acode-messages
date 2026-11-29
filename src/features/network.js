@@ -1,5 +1,6 @@
 import { TOKEN_MS } from "../constants.js";
 import { ls, normUser } from "../util.js";
+import { jwtUid } from "./accounts.js";
 
 export class NetworkMethods {
 	/* ---------- network ---------- */
