@@ -14,6 +14,25 @@ const SHOP_FAVS_KEY = "am-shop-favs"; // your favourite decorations, kept on thi
 const SHOP_FAVS_MAX = 200;
 const SHOP_HEART = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
 
+const SHOP_STAR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+const SHOP_AD_WAIT_MS = 5 * 60 * 1000; // how long the app waits for an ad to be finished
+
+// Waits that long, or until you come back to the app (after the ad page in the browser), whichever is first.
+const shopWait = (ms) =>
+	new Promise((resolve) => {
+		let t = 0;
+		const done = () => {
+			clearTimeout(t);
+			document.removeEventListener("visibilitychange", onVis);
+			resolve();
+		};
+		const onVis = () => {
+			if (!document.hidden) done();
+		};
+		t = setTimeout(done, ms);
+		document.addEventListener("visibilitychange", onVis);
+	});
+
 const shopReadBytes = (file) =>
 	new Promise((resolve, reject) => {
 		const r = new FileReader();
