@@ -164,4 +164,5 @@ mixin(AcodeMessages, [
 	UnreadMethods,
 	AlertMethods,
 	ReactionsMethods,
+	AccountsMethods,
 ]);
