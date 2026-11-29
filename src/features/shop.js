@@ -385,6 +385,10 @@ export class ShopMethods {
 			const data = await this.api(path, { cache: "no-store" });
 			if (this.shopUi !== ui || this.shopTab !== tab) return;
 			this.shopCache = { ...(this.shopCache || {}), [key]: data };
+			if (typeof data.ads === "boolean") {
+				this.shopAds = data.ads;
+				this.shopPaintAds();
+			}
 			if (typeof data.admin === "boolean" && data.admin !== this.shopAdmin) {
 				this.shopAdmin = data.admin;
 				this.shopPaintTabs();
