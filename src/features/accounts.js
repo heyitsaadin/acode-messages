@@ -86,8 +86,9 @@ export class AccountsMethods {
 		const u = this.state.user;
 		if (Date.now() - (p.at || 0) > 3600000) return ls.set(PENDING, null);
 		if (!u?.id) return;
-		if (p.id && String(p.id) !== String(u.id)) return;
-		if (p.id || String(p.known || "") !== String(u.id)) this.flash(`Signed in as ${u.name}`);
+		// Still the same account as before the switch: keep waiting, the person hasn't switched yet.
+		if (p.id ? String(p.id) !== String(u.id) : String(p.known || "") === String(u.id)) return;
+		this.flash(`Signed in as ${u.name}`);
 		ls.set(PENDING, null);
 	}
 
