@@ -40,7 +40,7 @@ export class ServerPanelMethods {
 		const el = this.el.bind(this);
 		const manage = this.can(g, "manage_channels");
 		const n = g.member_count;
-		const sub = `${n} member${n === 1 ? "" : "s"}${g.is_public ? " · Public" : ""}`;
+		const sub = `${n} member${n === 1 ? "" : "s"}${g.kind === "project" ? " · Project" : g.is_public ? " · Public" : ""}`;
 		const open = () => this.groupMenu(g);
 		const $head = el(
 			"div",

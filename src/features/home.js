@@ -35,6 +35,7 @@ export class HomeMethods {
 				// Publish my encryption key right away so people can DM me without me opening a DM first.
 				// Cheap after the first success; retried on the next refresh if it fails.
 				if (this.e2eSupported() && this.state.user?.id) this.e2ePublish().catch(() => {});
+				this.projectMaintain(next.groups); // download new project keys, start a new key when the member list changed
 				ls.set("am-home", { uid: this.state.user?.id, home: next, at: Date.now() });
 				const sig = JSON.stringify(next);
 				if (!this.$page) return;
@@ -250,7 +251,7 @@ export class HomeMethods {
 			return;
 		}
 		this.$me.onclick = () => this.profile(u, true);
-		const n = (this.state.home.requests || []).length;
+		const n = (this.state.home.requests || []).length + (this.state.home.project_invites || []).length;
 		const $bell = this.el(
 			"button",
 			{

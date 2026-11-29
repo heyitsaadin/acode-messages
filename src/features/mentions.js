@@ -143,6 +143,7 @@ export class MentionsMethods {
 		const c = this.state.channel;
 		if (!c) return;
 		if (c.kind !== "dm" && this.isMuted(this.group)) return this.flash(`You're muted ${this.untilText(this.group.muted_until)}`);
+		if (this.projectOf(c)) return this.flash("Projects are text only for now. Photos, voice messages and files can't be encrypted yet.");
 		const inCall = !!this.voice && this.voice.slug === c.slug;
 		this.sheet(
 			"Add to message",
@@ -219,13 +220,13 @@ export class MentionsMethods {
 					.then((d) => ch === this.state.channel && this.refreshAuthors(d.messages || []))
 					.catch(() => {});
 			}
-			const { messages, typing } = await this.api(`messages?channel=${encodeURIComponent(ch.slug)}&after=${after}`);
+			const { messages, typing, pending_key: pendingKey } = await this.api(`messages?channel=${encodeURIComponent(ch.slug)}&after=${after}`);
 			await this.decryptMessages(ch, messages);
 			if (ch !== this.state.channel) return;
 			this.paintTyping(typing); // an older server sends nothing here, which just keeps the row hidden
 			if (first && !messages.length) {
 				if (this.lastId) this.$list.querySelectorAll(".am-skwrap").forEach((n) => n.remove());
-				else this.chatNote("No messages yet. Say hi!");
+				else this.chatNote(pendingKey ? "Waiting for a member to share the project key with you. It happens automatically when one of them opens Acode Messages." : "No messages yet. Say hi!");
 			}
 			if (messages.length) this.append(messages, first);
 			more = !!after && messages.length >= 100;
@@ -235,7 +236,10 @@ export class MentionsMethods {
 		if (this.$page && this.view === "chat" && ch === this.state.channel) {
 			this.markRead(); // does nothing unless there is something new on screen and the chat is in front
 			this.syncN = (this.syncN || 0) + 1;
-			if (this.syncN % 6 === 0) this.reconcile();
+			if (this.syncN % 6 === 0) {
+				this.reconcile();
+				if (this.projectOf(ch)) this.loadHome(true); // picks up joins and leaves, so a new key reaches everyone quickly
+			}
 			this.rxTick(); // who reacted with what
 			this.pollTimer = setTimeout(() => this.poll(), more ? 0 : document.hidden ? 8000 : POLL_MS);
 		}
@@ -269,7 +273,7 @@ export class MentionsMethods {
 
 	saveMsgs() {
 		const ch = this.state.channel;
-		if (!ch || ch.kind === "dm") return; // decrypted DMs are never written to storage
+		if (!ch || ch.kind === "dm" || this.projectOf(ch)) return; // decrypted DMs and project messages are never written to storage
 		clearTimeout(this.saveT);
 		this.saveT = setTimeout(() => ls.set(`am-msgs:${ch.slug}`, { at: Date.now(), list: this.msgBuf }), 800);
 	}

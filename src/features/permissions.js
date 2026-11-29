@@ -86,7 +86,7 @@ export class PermissionsMethods {
 			),
 			...sec("People & access", this.can(g, "manage_roles") ? this.item("shield", "Roles", () => this.rolesSheet(g), "", "Create roles, then give them to people in one tap") : null),
 			// Only the owner sees this, and only when the server knows about public groups (is_public is sent).
-			...sec("Discovery", this.isOwner(g) && typeof g.is_public === "boolean" ? this.item("globe", "Public group", () => this.publicSheet(g), "", g.is_public ? "On · listed under Public groups, anyone can join" : "Off · people need an invite code") : null),
+			...sec("Discovery", this.isOwner(g) && g.kind !== "project" && typeof g.is_public === "boolean" ? this.item("globe", "Public group", () => this.publicSheet(g), "", g.is_public ? "On · listed under Public groups, anyone can join" : "Off · people need an invite code") : null),
 		];
 	}
 

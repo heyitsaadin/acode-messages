@@ -141,6 +141,7 @@ export class InvitesMethods {
 
 	inviteSheet(g) {
 		g = this.fresh(g);
+		if (g.kind === "project") return this.projectInvite(g); // invitation only, no link or code
 		const link = this.inviteLink(g);
 		this.sheet(
 			"Invite people",

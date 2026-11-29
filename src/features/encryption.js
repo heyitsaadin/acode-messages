@@ -8,12 +8,12 @@ const E2E_PREFIX = "e2e1:";
 const E2E_KEY_MS = 30000; // how long a fetched public key is trusted before asking the server again
 const E2E_LOCKED = "🔒 This message can't be decrypted on this device";
 
-const e2eToB64 = (u8) => {
+export const e2eToB64 = (u8) => {
 	let s = "";
 	for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
 	return btoa(s);
 };
-const e2eFromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export const e2eFromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 export class EncryptionMethods {
 	/* ---------- end-to-end encrypted direct messages ---------- */
@@ -110,6 +110,7 @@ export class EncryptionMethods {
 
 	// What goes over the wire: the text itself for groups, an encrypted envelope for DMs.
 	async e2eWire(ch, text) {
+		if (text && this.projectOf(ch)) return this.projectWire(ch, text);
 		if (ch?.kind !== "dm" || !text) return text;
 		if (!this.e2eSupported()) throw new Error("this device can't do encryption");
 		await this.e2ePublish();
@@ -147,6 +148,10 @@ export class EncryptionMethods {
 
 	// Decrypts a batch of messages from a DM in place. Groups are left alone.
 	async decryptMessages(ch, list) {
+		if (Array.isArray(list) && this.e2eSupported()) {
+			const proj = this.projectOf(ch);
+			if (proj) return this.projectDecrypt(proj, list);
+		}
 		if (ch?.kind !== "dm" || !Array.isArray(list) || !this.e2eSupported()) return list;
 		const pid = this.dmPeerId(ch);
 		if (pid == null) return list;

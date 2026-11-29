@@ -225,7 +225,7 @@ export class MessageActionsMethods {
 		if (this.sending) return;
 		this.sending = true;
 		try {
-			const isDm = this.state.channel?.kind === "dm";
+			const isDm = this.state.channel?.kind === "dm" || !!this.projectOf(this.state.channel); // DMs and projects are encrypted
 			const r = await this.mutate("edit", m, { content: await this.e2eWire(this.state.channel, content) });
 			const nm = r?.message || {};
 			// In a DM the server only has the ciphertext, so show what was typed.
@@ -299,6 +299,10 @@ export class MessageActionsMethods {
 	// Text, a photo (with optional caption) or a voice clip. One request, one message.
 	async postMessage(content, attachment, ch = this.state.channel) {
 		if (!ch) return;
+		if (attachment && this.projectOf(ch)) {
+			this.flash("Photos, voice messages and files aren't available in projects");
+			return false;
+		}
 		if (this.sending) return this.flash("Still sending the last message…");
 		this.sending = true;
 		this.primeSound(); // audio can only start from a tap, so get it ready now and play when the server confirms
