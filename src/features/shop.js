@@ -251,6 +251,44 @@ export class ShopMethods {
 		if (hit) ls.set(SHOP_FAVS_KEY, favs);
 	}
 
+	// An item needs a watched ad only when the admin starred it AND the master switch is on.
+	// Before the server says which (this.shopAds is undefined), an old server always counts the star.
+	shopNeedsAd(item) {
+		return !!item.ad && this.shopAds !== false;
+	}
+
+	// The master switch moved (by the admin here, or the server told us): keep every cached list in step and redraw.
+	shopSetAds(on) {
+		this.shopAds = on;
+		for (const data of Object.values(this.shopCache || {})) if (data) data.ads = on;
+		this.shopPaintAds();
+		this.shopRender();
+	}
+
+	// Plugin admin only: a row under the tabs with the master switch. Off (the default): every decoration is free, stars or not.
+	// On: the starred ones need a watched ad. Everyone else gets an empty row, which the stylesheet hides.
+	shopPaintAds() {
+		const ui = this.shopUi;
+		if (!ui?.$ads) return;
+		if (!this.shopAdmin) return this.put(ui.$ads);
+		const el = this.el.bind(this);
+		const on = this.shopAds === true;
+		const $sw = el("button", { class: `am-shop-sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": "Ads for starred decorations" }, el("i"));
+		$sw.onclick = async () => {
+			$sw.disabled = true;
+			this.shopSay("");
+			try {
+				await this.api("shop", { method: "POST", body: JSON.stringify({ action: "setads", on: !on }) });
+				this.shopSetAds(!on);
+				this.shopSay(!on ? "Ads are on. Starred decorations need an ad." : "Ads are off. Every decoration is free.", true);
+			} catch (e) {
+				this.shopSay(/HTTP 404|unknown action/.test(e.message) ? "Your server doesn't have this yet. Update acode-messages-server first." : e.message);
+				$sw.disabled = false;
+			}
+		};
+		this.put(ui.$ads, el("div", { class: "tx" }, el("b", { text: "Ads for starred decorations" }), el("small", { text: on ? "On: starred ones need an ad to get." : "Off: every decoration is free." })), $sw);
+	}
+
 	// Getting an item: a plain claim, or the ad first when the item needs one.
 	// The caller marks the item as owned afterwards.
 	async shopGet(item) {
