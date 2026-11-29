@@ -41,7 +41,7 @@ export class NetworkMethods {
 
 	cachedUser() {
 		const u = ls.get("cached-logged-in-user");
-		return u && u.id ? this.withMine(normUser(u)) : null;
+		return u && u.id ? this.withMine(this.accRemember(normUser(u))) : null;
 	}
 
 	async getUser() {
