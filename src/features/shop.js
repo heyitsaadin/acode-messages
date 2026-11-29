@@ -224,7 +224,7 @@ export class ShopMethods {
 				this.shopSetAd(item.id, next);
 				item.ad = next;
 				$b.classList.toggle("on", next);
-				this.shopSay(next ? `${item.name} now needs an ad to get.` : `${item.name} is plain free again.`, true);
+				this.shopSay(next ? (this.shopAds === false ? `${item.name} is starred. It needs an ad once you turn ads on.` : `${item.name} now needs an ad to get.`) : `${item.name} is plain free again.`, true);
 			} catch (e) {
 				this.shopSay(/HTTP 404/.test(e.message) ? "Your server doesn't have this yet. Update acode-messages-server first." : e.message);
 			}
@@ -251,10 +251,48 @@ export class ShopMethods {
 		if (hit) ls.set(SHOP_FAVS_KEY, favs);
 	}
 
+	// An item needs a watched ad only when the admin starred it AND the master switch is on.
+	// Before the server says which (this.shopAds is undefined), an old server always counts the star.
+	shopNeedsAd(item) {
+		return !!item.ad && this.shopAds !== false;
+	}
+
+	// The master switch moved (by the admin here, or the server told us): keep every cached list in step and redraw.
+	shopSetAds(on) {
+		this.shopAds = on;
+		for (const data of Object.values(this.shopCache || {})) if (data) data.ads = on;
+		this.shopPaintAds();
+		this.shopRender();
+	}
+
+	// Plugin admin only: a row under the tabs with the master switch. Off (the default): every decoration is free, stars or not.
+	// On: the starred ones need a watched ad. Everyone else gets an empty row, which the stylesheet hides.
+	shopPaintAds() {
+		const ui = this.shopUi;
+		if (!ui?.$ads) return;
+		if (!this.shopAdmin) return this.put(ui.$ads);
+		const el = this.el.bind(this);
+		const on = this.shopAds === true;
+		const $sw = el("button", { class: `am-shop-sw${on ? " on" : ""}`, type: "button", role: "switch", "aria-checked": String(on), "aria-label": "Ads for starred decorations" }, el("i"));
+		$sw.onclick = async () => {
+			$sw.disabled = true;
+			this.shopSay("");
+			try {
+				await this.api("shop", { method: "POST", body: JSON.stringify({ action: "setads", on: !on }) });
+				this.shopSetAds(!on);
+				this.shopSay(!on ? "Ads are on. Starred decorations need an ad." : "Ads are off. Every decoration is free.", true);
+			} catch (e) {
+				this.shopSay(/HTTP 404|unknown action/.test(e.message) ? "Your server doesn't have this yet. Update acode-messages-server first." : e.message);
+				$sw.disabled = false;
+			}
+		};
+		this.put(ui.$ads, el("div", { class: "tx" }, el("b", { text: "Ads for starred decorations" }), el("small", { text: on ? "On: starred ones need an ad to get." : "Off: every decoration is free." })), $sw);
+	}
+
 	// Getting an item: a plain claim, or the ad first when the item needs one.
 	// The caller marks the item as owned afterwards.
 	async shopGet(item) {
-		if (item.ad) return this.shopWatchAd(item);
+		if (this.shopNeedsAd(item)) return this.shopWatchAd(item);
 		try {
 			await this.api("shop", { method: "POST", body: JSON.stringify({ action: "claim", id: item.id }) });
 		} catch (e) {
@@ -262,6 +300,7 @@ export class ShopMethods {
 			if (/^Watch the ad/.test(e.message)) {
 				item.ad = true;
 				this.shopSetAd(item.id, true);
+				this.shopAds = true; // the server just told us ads are on
 				throw new Error("This one needs an ad now. Tap Watch ad to get it.");
 			}
 			throw e;
@@ -274,6 +313,16 @@ export class ShopMethods {
 		const api = (body) => this.api("shop", { method: "POST", body: JSON.stringify(body) });
 		const start = await api({ action: "adstart", id: item.id });
 		if (start.owned) return; // you already have it
+		if (start.free) {
+			// Ads are switched off, or this one is not starred (the app's copy was out of date): no ad, just claim it.
+			if (start.ads === false) this.shopSetAds(false);
+			else {
+				item.ad = false;
+				this.shopSetAd(item.id, false);
+			}
+			await api({ action: "claim", id: item.id });
+			return;
+		}
 		const ui = this.shopUi;
 		window.open(start.url, "_system");
 		this.shopSay(`Watch the ad (about ${start.wait || 20} seconds), then come back here. The decoration is added by itself.`, true);
@@ -323,14 +372,14 @@ export class ShopMethods {
 
 	shopPage() {
 		const el = this.el.bind(this);
-		const ui = (this.shopUi = { $tabs: el("div", { class: "am-shop-m" }), $hl: el("i"), btns: {}, $msg: el("div"), $body: el("div", { class: "am-shop-body" }) });
+		const ui = (this.shopUi = { $tabs: el("div", { class: "am-shop-m" }), $hl: el("i"), btns: {}, $ads: el("div", { class: "am-shop-ads" }), $msg: el("div"), $body: el("div", { class: "am-shop-body" }) });
 		if (this.shopTab !== "mine" && this.shopTab !== "favs" && !(this.shopTab === "review" && this.shopAdmin)) this.shopTab = "browse";
 		const note = this.shopNote;
 		this.shopNote = "";
 		this.shopPaintTabs();
 		if (note) this.shopSay(note, true);
 		this.shopShow(this.shopTab);
-		return [ui.$tabs, ui.$msg, ui.$body];
+		return [ui.$tabs, ui.$ads, ui.$msg, ui.$body];
 	}
 
 	shopPaintTabs() {
@@ -349,6 +398,7 @@ export class ShopMethods {
 		ui.$tabs.style.setProperty("--n", String(tabs.length));
 		ui.$tabs.classList.toggle("n4", tabs.length > 3);
 		ui.$tabs.style.setProperty("--i", String(Math.max(0, tabs.findIndex(([k]) => k === this.shopTab))));
+		this.shopPaintAds();
 	}
 
 	// A line under the tabs: red for a problem, plain for good news. Empty text clears it.
@@ -384,6 +434,10 @@ export class ShopMethods {
 			const data = await this.api(path, { cache: "no-store" });
 			if (this.shopUi !== ui || this.shopTab !== tab) return;
 			this.shopCache = { ...(this.shopCache || {}), [key]: data };
+			if (typeof data.ads === "boolean") {
+				this.shopAds = data.ads;
+				this.shopPaintAds();
+			}
 			if (typeof data.admin === "boolean" && data.admin !== this.shopAdmin) {
 				this.shopAdmin = data.admin;
 				this.shopPaintTabs();
@@ -543,7 +597,7 @@ export class ShopMethods {
 	shopUseBtn(item) {
 		const on = this.shopEquippedKey() === item.key;
 		const free = !(item.price > 0);
-		const $b = this.el("button", { class: `am-pillb${on ? " danger" : ""}`, type: "button", text: !item.owned ? (free ? (item.ad ? "Watch ad to get it" : "Get it free") : "Not available") : on ? "Unequip" : "Equip" });
+		const $b = this.el("button", { class: `am-pillb${on ? " danger" : ""}`, type: "button", text: !item.owned ? (free ? (this.shopNeedsAd(item) ? "Watch ad to get it" : "Get it free") : "Not available") : on ? "Unequip" : "Equip" });
 		if (!item.owned && !free) $b.disabled = true;
 		$b.onclick = () =>
 			this.shopDo(async () => {
