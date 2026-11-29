@@ -158,7 +158,10 @@ export class ProfileSettingsMethods {
 			),
 			email ? this.pfsNote("Only you can see your email. It's never shown to anyone else on Acode Messages.") : null,
 			this.pfsLabel("How you sign in"),
-			this.pfsGroup(this.pfsRow({ title: "Acode account", value: "Connected" })),
+			this.pfsGroup(
+				this.pfsRow({ title: "Acode account", value: "Connected" }),
+				this.pfsRow({ icon: "users", title: "Switch account", sub: "Saved accounts on this device", value: String(this.accList().length), onclick: () => this.pfsOpen("accounts") }),
+			),
 			this.pfsNote("You sign in with your Acode account, so your password and login are managed in Acode (Profile → Login)."),
 			status.length ? this.pfsLabel("Account status") : null,
 			status.length ? this.pfsGroup(...status) : null,
