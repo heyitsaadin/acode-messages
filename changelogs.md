@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0
+
+- New: projects. Tap + and choose "Create a project" for a private, invite-only group where every message is end-to-end encrypted.
+- Nobody can join without an invitation from the owner or an admin. There is no invite link or code, and a project never shows up under Public groups.
+- People you invite only see messages sent after they join. Older messages stay locked for them.
+- Invitations show up under the bell. Accept one and the project opens as soon as another member's app has shared the key with you.
+- Projects are text only for now: photos, voice messages and files can't be encrypted yet.
+- Needs the matching server update (migration 015).
+
 ## 1.12.0
 
 - Avatar decorations. Edit profile has a new row under your picture: pick a ring (Neon, Gold, Rainbow, Fire, Frost) or an accessory (Halo, Crown, Cat ears, Horns) and it shows around your picture everywhere: messages, friends, members, profiles and chats. Tap None to remove it.
