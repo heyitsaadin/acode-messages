@@ -146,7 +146,11 @@ export class FriendsMethods {
 				);
 				return;
 			}
-			this.put($box, el("div", { class: "am-lbl", text: `Friend requests · ${reqs.length}` }), ...reqs.map((r) => this.requestRow(r, draw)));
+			this.put(
+				$box,
+				...(invs.length ? [el("div", { class: "am-lbl", text: `Project invitations · ${invs.length}` }), ...invs.map((i) => this.projectInviteCard(i, draw))] : []),
+				...(reqs.length ? [el("div", { class: "am-lbl", text: `Friend requests · ${reqs.length}` }), ...reqs.map((r) => this.requestRow(r, draw))] : []),
+			);
 		};
 		draw();
 		this.openSheet(true, "Notifications", [$box]);
