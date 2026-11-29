@@ -251,7 +251,7 @@ export class HomeMethods {
 			return;
 		}
 		this.$me.onclick = () => this.profile(u, true);
-		const n = (this.state.home.requests || []).length;
+		const n = (this.state.home.requests || []).length + (this.state.home.project_invites || []).length;
 		const $bell = this.el(
 			"button",
 			{
