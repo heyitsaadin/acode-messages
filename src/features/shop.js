@@ -224,7 +224,7 @@ export class ShopMethods {
 				this.shopSetAd(item.id, next);
 				item.ad = next;
 				$b.classList.toggle("on", next);
-				this.shopSay(next ? `${item.name} now needs an ad to get.` : `${item.name} is plain free again.`, true);
+				this.shopSay(next ? (this.shopAds === false ? `${item.name} is starred. It needs an ad once you turn ads on.` : `${item.name} now needs an ad to get.`) : `${item.name} is plain free again.`, true);
 			} catch (e) {
 				this.shopSay(/HTTP 404/.test(e.message) ? "Your server doesn't have this yet. Update acode-messages-server first." : e.message);
 			}
