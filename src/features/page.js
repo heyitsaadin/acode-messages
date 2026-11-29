@@ -189,6 +189,7 @@ export class PageMethods {
 			this.tabBlur = false;
 			this.pushBack();
 			this.markRead(); // whatever arrived while another tab was in front is read now
+			this.accWatch(); // Acode may have been switched to another account meanwhile
 		});
 		tab.on("blur", () => {
 			if (this.tab !== tab) return;
@@ -321,6 +322,7 @@ export class PageMethods {
 		}
 		// First visit: the server says setup isn't done yet, so show the welcome and profile setup on top.
 		this.checkOnboarding();
+		this.accArrived();
 		await this.loadHome(false);
 		this.pushShare(false).catch(() => {});
 		clearInterval(this.homeTimer);

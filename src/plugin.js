@@ -40,6 +40,7 @@ import { TypingMethods } from "./features/typing.js";
 import { UnreadMethods } from "./features/unread.js";
 import { AlertMethods } from "./features/alerts.js";
 import { ReactionsMethods } from "./features/reactions.js";
+import { AccountsMethods } from "./features/accounts.js";
 
 // The class itself only holds the constructor and settings. Everything else lives in
 // features/*.js and is attached below, so `this` works the same across all files.
@@ -57,6 +58,7 @@ export class AcodeMessages {
 		const t = ls.get("am-token");
 		this.token = t && Date.now() - t.at < TOKEN_MS - 60000 ? t.t : null;
 		this.tokenAt = this.token ? t.at : 0;
+		this.accSync(); // a token left over from another Acode account must not be reused
 	}
 
 	get settings() {
@@ -163,4 +165,5 @@ mixin(AcodeMessages, [
 	UnreadMethods,
 	AlertMethods,
 	ReactionsMethods,
+	AccountsMethods,
 ]);

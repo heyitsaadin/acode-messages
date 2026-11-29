@@ -1,8 +1,8 @@
 import { ls } from "../util.js";
 
 // Where "back" goes from each page. "profile" is the profile sheet the pill lives on.
-const UP = { main: "profile", shop: "profile", shopnew: "shop", shoptemplate: "shopnew", account: "main", name: "account", appearance: "main", sounds: "main" };
-const TITLE = { main: "Settings", shop: "Shop", shopnew: "New decoration", shoptemplate: "Template", account: "Account", name: "Display name", appearance: "Appearance", sounds: "Sounds" };
+const UP = { main: "profile", shop: "profile", shopnew: "shop", shoptemplate: "shopnew", account: "main", accounts: "account", name: "account", appearance: "main", sounds: "main" };
+const TITLE = { main: "Settings", shop: "Shop", shopnew: "New decoration", shoptemplate: "Template", account: "Account", accounts: "Switch account", name: "Display name", appearance: "Appearance", sounds: "Sounds" };
 
 export class ProfileSettingsMethods {
 	/* ---------- Shop / Settings pill and the settings pages ---------- */
@@ -37,6 +37,7 @@ export class ProfileSettingsMethods {
 		const pages = {
 			main: () => this.pfsMain(),
 			account: () => this.pfsAccount(),
+			accounts: () => this.pfsAccounts(),
 			name: () => this.pfsName(),
 			appearance: () => this.pfsAppearance(),
 			sounds: () => this.pfsSounds(),
@@ -157,7 +158,10 @@ export class ProfileSettingsMethods {
 			),
 			email ? this.pfsNote("Only you can see your email. It's never shown to anyone else on Acode Messages.") : null,
 			this.pfsLabel("How you sign in"),
-			this.pfsGroup(this.pfsRow({ title: "Acode account", value: "Connected" })),
+			this.pfsGroup(
+				this.pfsRow({ title: "Acode account", value: "Connected" }),
+				this.pfsRow({ icon: "users", title: "Switch account", sub: "Saved accounts on this device", value: String(this.accList().length), onclick: () => this.pfsOpen("accounts") }),
+			),
 			this.pfsNote("You sign in with your Acode account, so your password and login are managed in Acode (Profile → Login)."),
 			status.length ? this.pfsLabel("Account status") : null,
 			status.length ? this.pfsGroup(...status) : null,
