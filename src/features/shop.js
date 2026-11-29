@@ -313,6 +313,16 @@ export class ShopMethods {
 		const api = (body) => this.api("shop", { method: "POST", body: JSON.stringify(body) });
 		const start = await api({ action: "adstart", id: item.id });
 		if (start.owned) return; // you already have it
+		if (start.free) {
+			// Ads are switched off, or this one is not starred (the app's copy was out of date): no ad, just claim it.
+			if (start.ads === false) this.shopSetAds(false);
+			else {
+				item.ad = false;
+				this.shopSetAd(item.id, false);
+			}
+			await api({ action: "claim", id: item.id });
+			return;
+		}
 		const ui = this.shopUi;
 		window.open(start.url, "_system");
 		this.shopSay(`Watch the ad (about ${start.wait || 20} seconds), then come back here. The decoration is added by itself.`, true);
