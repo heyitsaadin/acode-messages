@@ -349,6 +349,7 @@ export class ShopMethods {
 		ui.$tabs.style.setProperty("--n", String(tabs.length));
 		ui.$tabs.classList.toggle("n4", tabs.length > 3);
 		ui.$tabs.style.setProperty("--i", String(Math.max(0, tabs.findIndex(([k]) => k === this.shopTab))));
+		this.shopPaintAds();
 	}
 
 	// A line under the tabs: red for a problem, plain for good news. Empty text clears it.
