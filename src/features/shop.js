@@ -543,7 +543,7 @@ export class ShopMethods {
 	shopUseBtn(item) {
 		const on = this.shopEquippedKey() === item.key;
 		const free = !(item.price > 0);
-		const $b = this.el("button", { class: `am-pillb${on ? " danger" : ""}`, type: "button", text: !item.owned ? (free ? "Get it free" : "Not available") : on ? "Unequip" : "Equip" });
+		const $b = this.el("button", { class: `am-pillb${on ? " danger" : ""}`, type: "button", text: !item.owned ? (free ? (item.ad ? "Watch ad to get it" : "Get it free") : "Not available") : on ? "Unequip" : "Equip" });
 		if (!item.owned && !free) $b.disabled = true;
 		$b.onclick = () =>
 			this.shopDo(async () => {
