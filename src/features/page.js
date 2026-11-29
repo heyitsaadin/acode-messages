@@ -322,6 +322,7 @@ export class PageMethods {
 		}
 		// First visit: the server says setup isn't done yet, so show the welcome and profile setup on top.
 		this.checkOnboarding();
+		this.accArrived();
 		await this.loadHome(false);
 		this.pushShare(false).catch(() => {});
 		clearInterval(this.homeTimer);
