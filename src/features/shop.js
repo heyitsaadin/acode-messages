@@ -330,7 +330,7 @@ export class ShopMethods {
 		this.shopPaintTabs();
 		if (note) this.shopSay(note, true);
 		this.shopShow(this.shopTab);
-		return [ui.$tabs, ui.$msg, ui.$body];
+		return [ui.$tabs, ui.$ads, ui.$msg, ui.$body];
 	}
 
 	shopPaintTabs() {
