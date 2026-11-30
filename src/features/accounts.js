@@ -57,9 +57,20 @@ export class AccountsMethods {
 		const acode = this.acodeId();
 		// Acode was signed in to someone else since: that choice wins.
 		if (acode && a.acodeUid && String(acode) !== String(a.acodeUid)) return ls.set(ACTIVE, null);
-		// Without its session there is nothing to sign in with.
-		if (!this.accSession(a.id)) return ls.set(ACTIVE, null);
+		// Without its session there is nothing to sign in with (unless this server doesn't use chat tokens at all).
+		if (!a.local && !this.accSession(a.id)) return ls.set(ACTIVE, null);
 		return a;
+	}
+
+	// True when Acode gave no chat token the last time we asked (the chat then runs on account details alone).
+	accTokenless() {
+		return ls.get("am-tokenless") === true;
+	}
+
+	// Same, but asks Acode first if we have never found out.
+	async accNoTokens() {
+		if (ls.get("am-tokenless") == null && !this.accActive()) await this.getToken().catch(() => null);
+		return this.accTokenless();
 	}
 
 	// The account the chat is acting as right now.
@@ -182,7 +193,7 @@ export class AccountsMethods {
 	// "Save this account" button: try again right now and say what happened.
 	async accSaveNow() {
 		const t = await this.getToken().catch(() => null);
-		if (!t) return this.flash("Couldn't get a chat token from Acode. Check you're signed in");
+		if (!t) return this.flash(`Acode gave no chat token${this.loginError ? ` (${this.loginError})` : ""}. You don't need one: switching works without it`);
 		const ok = await this.accLink(t, true);
 		if (ok) this.flash("Saved. You can switch to this account from anywhere now");
 		else this.flash(`Not saved: ${this.linkErr}`);
@@ -224,6 +235,10 @@ export class AccountsMethods {
 		let fresh = null;
 		if (String(a.id) === String(acode)) {
 			ls.set(ACTIVE, null); // back to the account Acode is signed in as
+		} else if (!this.accSession(a.id) && (await this.accNoTokens())) {
+			// No chat tokens on this server: the chat identifies you by the saved account details, so just switch.
+			ls.set(ACTIVE, { id: a.id, acodeUid: acode, local: true });
+			ls.set("am-token", null);
 		} else {
 			if (!this.accSession(a.id)) return this.accSwitchSheet(a);
 			const r = await this.accExchange(a.id);
@@ -285,11 +300,18 @@ export class AccountsMethods {
 		const list = this.accList();
 		// Every row ends in the same fixed-width slot, so the check, arrow and lock line up on one edge.
 		const slot = (node) => el("span", { style: "flex:none;width:28px;display:flex;align-items:center;justify-content:center" }, node);
-		const curSaved = !!this.accSession(cur) || !!this.accActive();
+		const tokenless = this.accTokenless();
+		// First visit: find out whether Acode gives chat tokens, then redraw with the right states.
+		if (ls.get("am-tokenless") == null && !this.accActive()) {
+			this.getToken().catch(() => null).then(() => {
+				if (ls.get("am-tokenless") != null && this.$page && this.pfsPage === "accounts") this.pfsOpen("accounts", "back");
+			});
+		}
+		const curSaved = !!this.accSession(cur) || !!this.accActive() || tokenless;
 		const rows = list.map((a) => {
 			const here = String(a.id) === String(cur);
 			const isAcode = String(a.id) === String(acode);
-			const ready = isAcode || !!this.accSession(a.id);
+			const ready = isAcode || tokenless || !!this.accSession(a.id);
 			const sub = here ? (curSaved ? "Signed in now" : "Signed in now · not saved yet") : ready ? "Tap to switch" : "Sign in once to switch instantly";
 			const del = !here && !isAcode
 				? el("button", { class: "am-btn", "aria-label": "Remove", style: "flex:none;width:36px;height:36px;padding:0;margin:0;display:flex;align-items:center;justify-content:center", onclick: (e) => { e.stopPropagation(); this.accRemove(a); } }, this.ico("trash", 20))
@@ -337,7 +359,7 @@ export class AccountsMethods {
 	async accGo(target) {
 		// Leaving without saving this account would mean signing in to it again later, so save it first.
 		const cur = this.accIdentity();
-		if (cur && !this.accSession(cur) && !this.accActive()) {
+		if (cur && !this.accSession(cur) && !this.accActive() && !(await this.accNoTokens())) {
 			const t = await this.getToken().catch(() => null);
 			if (!t || !(await this.accLink(t, true))) {
 				return this.flash(`Couldn't save ${this.me?.name || "this account"} first (${this.linkErr || "no chat token"}). Without that, switching won't be instant`);

@@ -80,16 +80,26 @@ export class NetworkMethods {
 			this.tokenP = (async () => {
 				let t = null;
 				const act = this.accActive();
-				if (act) {
+				if (act?.local) {
+					// Acting as another saved account on a server that doesn't use chat tokens: nothing to fetch,
+					// the chat identifies you by the account details instead (see headers()).
+					t = null;
+				} else if (act) {
 					// Acting as another saved account: its session gets a fresh token from our server.
 					const r = await this.accExchange(act.id);
 					t = r.token || null;
 					if (!t && (r.status === 401 || r.status === 404)) this.accLost(act.id);
 				} else {
+					let answered = false;
 					try {
 						const r = await this.authFetch("chat-token");
-						t = r ? (await r.json()).token || null : null;
+						if (r) {
+							answered = true;
+							t = (await r.json()).token || null;
+						} else if (/^HTTP \d/.test(this.loginError || "")) answered = true; // Acode answered, with an error
 					} catch {}
+					// Only a real answer counts: being offline for a moment must not look like "no tokens".
+					if (answered) ls.set("am-tokenless", !t);
 					if (t) this.accLink(t); // first time for this account on this device: remember it for instant switching
 				}
 				if (t) {
