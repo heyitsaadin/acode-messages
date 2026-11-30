@@ -5,6 +5,7 @@ export const ICON_SVG =
 export const ICON_URI = `data:image/svg+xml;utf8,${encodeURIComponent(ICON_SVG)}`;
 
 export const ICONS = {
+	bot: '<rect x="4" y="8.5" width="16" height="11.5" rx="3"/><path d="M12 8.5V5M9 14h.01M15 14h.01" stroke-width="2.4"/><circle cx="12" cy="3.6" r="1.1" fill="currentColor"/>',
 	back: '<path d="M15 5l-7 7 7 7"/>',
 	shop: '<path d="M4.5 10v10h15V10"/><path d="M3 10l1.6-5.5h14.8L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/>',
 	palette: '<path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7.2" r="1" fill="currentColor"/><circle cx="14.5" cy="7.2" r="1" fill="currentColor"/>',

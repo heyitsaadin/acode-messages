@@ -82,7 +82,7 @@ export class MembersMethods {
 			null,
 			head,
 			this.item("user", "View profile", () => this.profile(u, self)),
-			self ? null : this.item("chat", "Send message", () => this.openDm(u)),
+			self || this.isBot(u) ? null : this.item("chat", "Send message", () => this.openDm(u)),
 			...(above && has("manage_roles") ? this.roleQuick(g, u) : []),
 			above && has("mute") ? (muted ? this.item("mute", "Unmute", () => this.doMute(g, u, 0)) : this.item("mute", "Mute…", () => this.muteSheet(g, u))) : null,
 			above && has("kick")

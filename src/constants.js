@@ -13,6 +13,7 @@ export const MAX_VOICE_MS = 120000; // longest voice message
 export const PHOTO_B64_MAX = 520000; // server accepts up to 560000
 export const ACTIVITY_KEY = "acode-activity-v1";
 export const MAX_ROLES = 10;
+export const BOT_ID_BASE = 9_000_000_000_000; // bot accounts have ids from here up (same number as the server's lib/botid.js)
 export const PERMS = [
 	["manage_group", "Manage group", "Rename the group and change its picture and banner"],
 	["delete_group", "Delete group", "Permanently delete the group"],

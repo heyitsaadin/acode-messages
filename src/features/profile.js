@@ -176,13 +176,16 @@ export class ProfileMethods {
 			el("div", { class: "sub", text: `@${info.name} · ${status}` }),
 			self
 				? el("button", { class: "am-pbtn", onclick: () => this.editProfile(data?.user) }, this.ico("edit", 20), el("span", { text: "Edit profile" }))
-				: el("button", { class: "am-pbtn", onclick: () => this.openDm(info) }, this.ico("chat", 20), el("span", { text: "Message" })),
-			...(self ? [] : [this.friendBtn(ctx)]),
+				: this.isBot(info)
+					? null
+					: el("button", { class: "am-pbtn", onclick: () => this.openDm(info) }, this.ico("chat", 20), el("span", { text: "Message" })),
+			...(self || this.isBot(info) ? [] : [this.friendBtn(ctx)]),
 		];
 
 		// About
 		const rows = [];
 		if (data?.restricted) out.push(this.privateCard(info));
+		if (!self && this.isBot(info)) rows.push(el("div", { class: "am-abt", text: "This is a bot. It works inside group channels and can't be messaged or added as a friend." }));
 		if (info.about && !data?.restricted) rows.push(el("div", { class: "am-abt", text: info.about }));
 		if (data?.user?.first_seen) rows.push(this.kv("Member since", new Date(data.user.first_seen).toLocaleDateString([], { month: "short", year: "numeric" })));
 		const p = data?.profile;

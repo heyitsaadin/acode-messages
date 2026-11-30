@@ -1,4 +1,5 @@
 import { ICONS } from "../icons.js";
+import { BOT_ID_BASE } from "../constants.js";
 
 export class UiHelpersMethods {
 	/* ---------- UI helpers ---------- */
@@ -106,8 +107,14 @@ export class UiHelpersMethods {
 		return this.el("span", { class: "am-badge plugin-admin", text: "Plugin Admin", title: "Acode Messages plugin administrator" });
 	}
 
+	// A bot account: the server marks it (is_bot), and its id is in the bot range either way.
+	isBot(u) {
+		return !!u && (!!u.is_bot || Number(u.id ?? u.user_id ?? u.peer_id) >= BOT_ID_BASE);
+	}
+
 	badges(u) {
 		const out = [];
+		if (this.isBot(u)) out.push(this.el("span", { class: "am-badge bot", text: "BOT", title: "This account is a bot" }));
 		if (u.verified || u.is_plugin_admin) out.push(this.verifiedMark()); // the plugin owner always gets the rosette
 		if (u.is_plugin_admin) out.push(this.pluginAdminMark());
 		if (u.acode_pro) out.push(this.el("span", { class: "am-badge pro", text: "PRO" }));

@@ -130,7 +130,10 @@ export class ServerPanelMethods {
 		const create = this.can(g, "manage_channels") ? el("div", { class: "am-mg" }, this.item("hash", "Create Channel", () => this.channelForm(g, null, () => this.closeSheet())), this.item("folder", "Create Category", () => this.categoryForm(g))) : null;
 		const leave = this.isOwner(g) ? null : el("div", { class: "am-mg" }, this.item("leave", "Leave group", () => this.confirmLeave(g), "danger"));
 
-		this.sheet(null, card, actions, this.roleLine(g), create, leave);
+		// Bots can't join projects (end-to-end encrypted), and adding one needs "manage group".
+		const bots = this.can(g, "manage_group") && g.kind !== "project" ? el("div", { class: "am-mg" }, this.item("bot", "Add bot", () => this.addBotSheet(g), "", "One of your bots, or a public one")) : null;
+
+		this.sheet(null, card, actions, this.roleLine(g), create, bots, leave);
 
 		// The online count needs the member list; fill it in once it arrives.
 		if (!this.gdata[g.id]) {

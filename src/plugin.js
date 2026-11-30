@@ -41,6 +41,7 @@ import { UnreadMethods } from "./features/unread.js";
 import { AlertMethods } from "./features/alerts.js";
 import { ReactionsMethods } from "./features/reactions.js";
 import { AccountsMethods } from "./features/accounts.js";
+import { BotsMethods } from "./features/bots.js";
 
 // The class itself only holds the constructor and settings. Everything else lives in
 // features/*.js and is attached below, so `this` works the same across all files.
@@ -87,6 +88,11 @@ export class AcodeMessages {
 					info: "Change your picture, banner, name, about me and who can see your profile.",
 				},
 				{
+					key: "myBots",
+					text: "My bots",
+					info: "Make bots, copy their tokens and add them to the groups you manage.",
+				},
+				{
 					key: "sendSound",
 					text: "Send sound",
 					info: "Play a short sound when a message is sent.",
@@ -102,6 +108,10 @@ export class AcodeMessages {
 			cb: (key, value) => {
 				if (key === "editProfile") {
 					this.openEditProfile();
+					return;
+				}
+				if (key === "myBots") {
+					this.openBots();
 					return;
 				}
 				if (key === "sendSound") {
@@ -166,4 +176,5 @@ mixin(AcodeMessages, [
 	AlertMethods,
 	ReactionsMethods,
 	AccountsMethods,
+	BotsMethods,
 ]);
