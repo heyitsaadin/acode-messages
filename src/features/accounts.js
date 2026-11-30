@@ -57,9 +57,14 @@ export class AccountsMethods {
 		const acode = this.acodeId();
 		// Acode was signed in to someone else since: that choice wins.
 		if (acode && a.acodeUid && String(acode) !== String(a.acodeUid)) return ls.set(ACTIVE, null);
-		// Without its session there is nothing to sign in with.
-		if (!this.accSession(a.id)) return ls.set(ACTIVE, null);
+		// Without its session there is nothing to sign in with (unless this server doesn't use chat tokens at all).
+		if (!a.local && !this.accSession(a.id)) return ls.set(ACTIVE, null);
 		return a;
+	}
+
+	// True when Acode gave no chat token the last time we asked (the chat then runs on account details alone).
+	accTokenless() {
+		return ls.get("am-tokenless") === true;
 	}
 
 	// The account the chat is acting as right now.
