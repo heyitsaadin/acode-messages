@@ -176,8 +176,10 @@ export class ProfileMethods {
 			el("div", { class: "sub", text: `@${info.name} · ${status}` }),
 			self
 				? el("button", { class: "am-pbtn", onclick: () => this.editProfile(data?.user) }, this.ico("edit", 20), el("span", { text: "Edit profile" }))
-				: el("button", { class: "am-pbtn", onclick: () => this.openDm(info) }, this.ico("chat", 20), el("span", { text: "Message" })),
-			...(self ? [] : [this.friendBtn(ctx)]),
+				: this.isBot(info)
+					? null
+					: el("button", { class: "am-pbtn", onclick: () => this.openDm(info) }, this.ico("chat", 20), el("span", { text: "Message" })),
+			...(self || this.isBot(info) ? [] : [this.friendBtn(ctx)]),
 		];
 
 		// About
