@@ -189,6 +189,7 @@ export class BotsMethods {
 			head,
 			bot.description ? el("div", { class: "am-abt", text: bot.description }) : null,
 			this.item("userplus", "Add to a group", () => this.botPickGroup(bot), "", "Groups where you can manage the group"),
+			this.item("users", "New member greeting", () => this.botGreeting(bot), "", bot.greeting ? "On · says hello when someone joins" : "Off · tap to set a welcome message"),
 			this.item(
 				"idcard",
 				"Copy bot ID",
