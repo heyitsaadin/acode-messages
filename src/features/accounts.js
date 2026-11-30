@@ -140,24 +140,53 @@ export class AccountsMethods {
 	/* ---------- server sessions ---------- */
 
 	// Right after Acode has vouched for an account: ask the server to remember this device for it.
-	async accLink(token) {
+	// Returns true when the account is (now) saved on this device. linkErr says why not.
+	async accLink(token, force = false) {
 		const uid = jwtUid(token);
-		if (!uid || this.accSession(uid)) return;
-		if (Date.now() - (this.linkAt || 0) < 120000) return; // don't hammer an older server that doesn't know sessions
+		if (!uid) {
+			this.linkErr = "couldn't read the account from the chat token";
+			return false;
+		}
+		if (this.accSession(uid)) return true;
+		if (!force && Date.now() - (this.linkAt || 0) < 120000) return false; // don't hammer an older server that doesn't know sessions
 		this.linkAt = Date.now();
+		this.linkErr = "";
 		try {
 			const r = await fetch(`${this.base}/api/session`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
 				body: JSON.stringify({ label: "Acode Messages" }),
 			});
-			if (!r.ok) return;
-			const { refresh } = await r.json();
-			if (refresh) {
-				this.accSetSession(uid, refresh);
-				if (this.$page && String(this.pfsPage) === "accounts") this.pfsOpen("accounts", "back");
+			if (!r.ok) {
+				let m = "";
+				try {
+					m = (await r.json()).error || "";
+				} catch {}
+				this.linkErr = r.status === 404 ? "the server doesn't have the sessions update yet" : m || `server said ${r.status}`;
+				return false;
 			}
-		} catch {}
+			const { refresh } = await r.json();
+			if (!refresh) {
+				this.linkErr = "the server didn't return a session";
+				return false;
+			}
+			this.accSetSession(uid, refresh);
+			if (this.$page && String(this.pfsPage) === "accounts") this.pfsOpen("accounts", "back");
+			return true;
+		} catch (e) {
+			this.linkErr = e?.message || "network error";
+			return false;
+		}
+	}
+
+	// "Save this account" button: try again right now and say what happened.
+	async accSaveNow() {
+		const t = await this.getToken().catch(() => null);
+		if (!t) return this.flash("Couldn't get a chat token from Acode. Check you're signed in");
+		const ok = await this.accLink(t, true);
+		if (ok) this.flash("Saved. You can switch to this account from anywhere now");
+		else this.flash(`Not saved: ${this.linkErr}`);
+		this.pfsOpen("accounts", "back");
 	}
 
 	// A fresh chat token for an account this device has a session for.
@@ -254,26 +283,45 @@ export class AccountsMethods {
 		const cur = this.accIdentity();
 		const acode = this.acodeId();
 		const list = this.accList();
+		// Every row ends in the same fixed-width slot, so the check, arrow and lock line up on one edge.
+		const slot = (node) => el("span", { style: "flex:none;width:28px;display:flex;align-items:center;justify-content:center" }, node);
+		const curSaved = !!this.accSession(cur) || !!this.accActive();
 		const rows = list.map((a) => {
 			const here = String(a.id) === String(cur);
-			const ready = String(a.id) === String(acode) || !!this.accSession(a.id);
-			const sub = here ? "Signed in now" : ready ? "Tap to switch" : "Sign in once to switch instantly";
-			const del = !here && String(a.id) !== String(acode) ? el("button", { class: "am-btn", "aria-label": "Remove", onclick: (e) => { e.stopPropagation(); this.accRemove(a); } }, this.ico("trash", 18)) : null;
+			const isAcode = String(a.id) === String(acode);
+			const ready = isAcode || !!this.accSession(a.id);
+			const sub = here ? (curSaved ? "Signed in now" : "Signed in now · not saved yet") : ready ? "Tap to switch" : "Sign in once to switch instantly";
+			const del = !here && !isAcode
+				? el("button", { class: "am-btn", "aria-label": "Remove", style: "flex:none;width:36px;height:36px;padding:0;margin:0;display:flex;align-items:center;justify-content:center", onclick: (e) => { e.stopPropagation(); this.accRemove(a); } }, this.ico("trash", 20))
+				: null;
 			return el(
 				"div",
-				{ class: `am-sr${here ? "" : " tap"}`, ...(here ? {} : { onclick: () => (ready ? this.accSwitchNow(a) : this.accSwitchSheet(a)) }) },
-				this.avatar(a, 36),
+				{ class: `am-sr${here ? "" : " tap"}`, style: "min-height:64px;align-items:center", ...(here ? {} : { onclick: () => (ready ? this.accSwitchNow(a) : this.accSwitchSheet(a)) }) },
+				this.avatar(a, 40),
 				el("div", { class: "tx" }, el("b", { text: a.name }), el("small", { text: sub })),
 				del,
-				here ? this.ico("check", 20) : ready ? this.ico("chev", 18) : this.ico("lock", 18),
+				slot(here ? this.ico("check", 22) : ready ? this.ico("chev", 22) : this.ico("lock", 22)),
 			);
 		});
-		return [
-			this.pfsLabel("Your accounts"),
-			rows.length ? this.pfsGroup(...rows) : this.pfsNote("No accounts saved yet."),
-			this.pfsGroup(this.pfsRow({ icon: "userplus", title: "Add another account", sub: "Sign in to it once in Acode", onclick: () => this.accSwitchSheet(null) })),
-			this.pfsNote("Sign in to each account once in Acode and open the chat. After that you can switch between your accounts here instantly. Your device keeps a private session for each one, and removing an account signs it out on the server too."),
-		];
+		// One list with the "add" row at the bottom, so there is no odd gap between two boxes.
+		rows.push(
+			el(
+				"div",
+				{ class: "am-sr tap", style: "min-height:64px;align-items:center", onclick: () => this.accSwitchSheet(null) },
+				el("span", { class: "ic", style: "width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none" }, this.ico("userplus", 22)),
+				el("div", { class: "tx" }, el("b", { text: "Add another account" }), el("small", { text: "Sign in to it once in Acode" })),
+				slot(this.ico("chev", 22)),
+			),
+		);
+		const out = [this.pfsLabel("Your accounts"), this.pfsGroup(...rows)];
+		// The account you're on must be saved before you sign in to another one in Acode, or it will need signing in again.
+		if (cur && !curSaved) {
+			out.push(
+				el("div", { style: "margin-top:14px" }, this.pfsGroup(this.pfsRow({ icon: "shield", title: "Save this account for switching", sub: this.linkErr ? `Not saved: ${this.linkErr}` : "Do this before you sign in to another account in Acode", onclick: () => this.accSaveNow() }))),
+			);
+		}
+		out.push(this.pfsNote("Each account needs to be signed in once in Acode, with the chat opened once, and saved here. After that you can switch between your accounts instantly, with no login. Your device keeps a private session for each one, and removing an account signs it out on the server too."));
+		return out;
 	}
 
 	// Shown for an account that hasn't been signed in on this device yet (or whose session ended).
@@ -286,7 +334,15 @@ export class AccountsMethods {
 		this.sheet(target ? `Add ${target.name}` : "Add another account", ...nodes);
 	}
 
-	accGo(target) {
+	async accGo(target) {
+		// Leaving without saving this account would mean signing in to it again later, so save it first.
+		const cur = this.accIdentity();
+		if (cur && !this.accSession(cur) && !this.accActive()) {
+			const t = await this.getToken().catch(() => null);
+			if (!t || !(await this.accLink(t, true))) {
+				return this.flash(`Couldn't save ${this.me?.name || "this account"} first (${this.linkErr || "no chat token"}). Without that, switching won't be instant`);
+			}
+		}
 		ls.set(PENDING, { id: target?.id || null, known: this.me?.id || null, at: Date.now() });
 		this.closeSheet();
 		this.close();
