@@ -142,6 +142,8 @@
 .am-badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:5px;background:var(--active-color,#39f);color:#fff;margin-left:4px;vertical-align:middle;white-space:nowrap}
 .am-badge.pro{background:#e0a800}
 .am-badge.bot{background:#5865f2;letter-spacing:.02em}
+.am-tok{margin:0 14px 10px;padding:12px;border-radius:10px;background:var(--primary-color);color:var(--primary-text-color);border:1px solid var(--border-color,rgba(128,128,128,.3));font-family:monospace;font-size:12.5px;line-height:1.5;word-break:break-all;user-select:all;-webkit-user-select:all}
+.am-badge.bot{background:#5865f2;letter-spacing:.02em}
 .am-badge.admin{font-size:10px;letter-spacing:.01em}
 .am-badge.plugin-admin{display:inline-flex;align-items:center;gap:4px;background:#6750a4;font-size:10px;letter-spacing:.01em}
 .am-badge.plugin-admin img{width:14px;height:14px;object-fit:contain;display:block}
