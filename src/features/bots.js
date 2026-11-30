@@ -13,7 +13,8 @@ export class BotsMethods {
 
 	botErr(e) {
 		const m = e?.message || "Something went wrong";
-		if (/HTTP 501|migration 023/i.test(m)) return "Bots aren't switched on on this server yet.";
+		if (/migration 024/i.test(m)) return "Greetings need the server's latest database update (migration 024) first.";
+		if (/HTTP 501|migration 02\d/i.test(m)) return "Bots aren't switched on on this server yet.";
 		if (/HTTP 404/.test(m)) return "This server doesn't support bots yet. Update acode-messages-server first.";
 		return m;
 	}
@@ -188,6 +189,7 @@ export class BotsMethods {
 			head,
 			bot.description ? el("div", { class: "am-abt", text: bot.description }) : null,
 			this.item("userplus", "Add to a group", () => this.botPickGroup(bot), "", "Groups where you can manage the group"),
+			this.item("users", "New member greeting", () => this.botGreeting(bot), "", bot.greeting ? "On · says hello when someone joins" : "Off · tap to set a welcome message"),
 			this.item(
 				"idcard",
 				"Copy bot ID",
@@ -235,6 +237,51 @@ export class BotsMethods {
 				"danger",
 			),
 			this.item("back", "Back", () => this.botsList()),
+		);
+	}
+
+	/* ---------- new member greeting ---------- */
+
+	// The bot posts this when someone joins a group it is in. {name} and {group} are filled in by the server.
+	botGreeting(bot) {
+		const el = this.el.bind(this);
+		const $msg = el("textarea", { class: "am-inp", rows: "4", placeholder: "Welcome {name} to {group}! 👋", maxlength: "300" });
+		$msg.value = bot.greeting || "";
+		const $ch = el("input", { class: "am-inp", placeholder: "Channel name, empty = first channel", maxlength: "32", autocapitalize: "off", value: bot.greeting_channel || "" });
+		const $e = el("div", { class: "am-ferr" });
+		const $go = el("button", { class: "am-go", text: "Save greeting" });
+		const save = async (greeting, done) => {
+			$go.disabled = true;
+			$e.textContent = "";
+			try {
+				const channel = greeting ? $ch.value.trim().replace(/^#/, "") || null : null;
+				const r = await this.botPost({ action: "update", bot_id: bot.id, greeting, greeting_channel: channel });
+				this.botDetail({ ...bot, ...r.bot });
+				this.flash(done);
+			} catch (e) {
+				$e.textContent = this.botErr(e);
+				$go.disabled = false;
+			}
+		};
+		$go.onclick = () => {
+			const text = $msg.value.trim();
+			if (!text) {
+				$e.textContent = "Write a greeting first, or tap Turn off.";
+				return;
+			}
+			save(text, "Greeting saved");
+		};
+		this.sheet(
+			"New member greeting",
+			this.botInfo(`When someone joins a group ${bot.name} is in, it posts this message. Use {name} for the person and {group} for the group name.`),
+			el("div", { class: "am-fl", text: "Message" }),
+			$msg,
+			el("div", { class: "am-fl", text: "Channel" }),
+			$ch,
+			$e,
+			$go,
+			bot.greeting ? this.item("close", "Turn off greeting", () => save(null, "Greeting turned off")) : null,
+			this.item("back", "Back", () => this.botDetail(bot)),
 		);
 	}
 
