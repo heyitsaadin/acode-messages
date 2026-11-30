@@ -13,7 +13,7 @@ export class BotsMethods {
 
 	botErr(e) {
 		const m = e?.message || "Something went wrong";
-		if (/HTTP 501|migration 023/i.test(m)) return "Bots aren't switched on on this server yet.";
+		if (/HTTP 501|migration 02\d/i.test(m)) return "Bots aren't switched on on this server yet.";
 		if (/HTTP 404/.test(m)) return "This server doesn't support bots yet. Update acode-messages-server first.";
 		return m;
 	}
