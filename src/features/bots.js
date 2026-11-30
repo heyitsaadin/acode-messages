@@ -240,6 +240,51 @@ export class BotsMethods {
 		);
 	}
 
+	/* ---------- new member greeting ---------- */
+
+	// The bot posts this when someone joins a group it is in. {name} and {group} are filled in by the server.
+	botGreeting(bot) {
+		const el = this.el.bind(this);
+		const $msg = el("textarea", { class: "am-inp", rows: "4", placeholder: "Welcome {name} to {group}! 👋", maxlength: "300" });
+		$msg.value = bot.greeting || "";
+		const $ch = el("input", { class: "am-inp", placeholder: "Channel name, empty = first channel", maxlength: "32", autocapitalize: "off", value: bot.greeting_channel || "" });
+		const $e = el("div", { class: "am-ferr" });
+		const $go = el("button", { class: "am-go", text: "Save greeting" });
+		const save = async (greeting, done) => {
+			$go.disabled = true;
+			$e.textContent = "";
+			try {
+				const channel = greeting ? $ch.value.trim().replace(/^#/, "") || null : null;
+				const r = await this.botPost({ action: "update", bot_id: bot.id, greeting, greeting_channel: channel });
+				this.botDetail({ ...bot, ...r.bot });
+				this.flash(done);
+			} catch (e) {
+				$e.textContent = this.botErr(e);
+				$go.disabled = false;
+			}
+		};
+		$go.onclick = () => {
+			const text = $msg.value.trim();
+			if (!text) {
+				$e.textContent = "Write a greeting first, or tap Turn off.";
+				return;
+			}
+			save(text, "Greeting saved");
+		};
+		this.sheet(
+			"New member greeting",
+			this.botInfo(`When someone joins a group ${bot.name} is in, it posts this message. Use {name} for the person and {group} for the group name.`),
+			el("div", { class: "am-fl", text: "Message" }),
+			$msg,
+			el("div", { class: "am-fl", text: "Channel" }),
+			$ch,
+			$e,
+			$go,
+			bot.greeting ? this.item("close", "Turn off greeting", () => save(null, "Greeting turned off")) : null,
+			this.item("back", "Back", () => this.botDetail(bot)),
+		);
+	}
+
 	/* ---------- bot -> group ---------- */
 
 	// Groups you may add bots to: you manage the group, and it isn't a project (those are end-to-end encrypted).
