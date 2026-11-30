@@ -334,7 +334,15 @@ export class AccountsMethods {
 		this.sheet(target ? `Add ${target.name}` : "Add another account", ...nodes);
 	}
 
-	accGo(target) {
+	async accGo(target) {
+		// Leaving without saving this account would mean signing in to it again later, so save it first.
+		const cur = this.accIdentity();
+		if (cur && !this.accSession(cur) && !this.accActive()) {
+			const t = await this.getToken().catch(() => null);
+			if (!t || !(await this.accLink(t, true))) {
+				return this.flash(`Couldn't save ${this.me?.name || "this account"} first (${this.linkErr || "no chat token"}). Without that, switching won't be instant`);
+			}
+		}
 		ls.set(PENDING, { id: target?.id || null, known: this.me?.id || null, at: Date.now() });
 		this.closeSheet();
 		this.close();
