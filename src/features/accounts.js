@@ -283,26 +283,45 @@ export class AccountsMethods {
 		const cur = this.accIdentity();
 		const acode = this.acodeId();
 		const list = this.accList();
+		// Every row ends in the same fixed-width slot, so the check, arrow and lock line up on one edge.
+		const slot = (node) => el("span", { style: "flex:none;width:28px;display:flex;align-items:center;justify-content:center" }, node);
+		const curSaved = !!this.accSession(cur) || !!this.accActive();
 		const rows = list.map((a) => {
 			const here = String(a.id) === String(cur);
-			const ready = String(a.id) === String(acode) || !!this.accSession(a.id);
-			const sub = here ? "Signed in now" : ready ? "Tap to switch" : "Sign in once to switch instantly";
-			const del = !here && String(a.id) !== String(acode) ? el("button", { class: "am-btn", "aria-label": "Remove", onclick: (e) => { e.stopPropagation(); this.accRemove(a); } }, this.ico("trash", 18)) : null;
+			const isAcode = String(a.id) === String(acode);
+			const ready = isAcode || !!this.accSession(a.id);
+			const sub = here ? (curSaved ? "Signed in now" : "Signed in now · not saved yet") : ready ? "Tap to switch" : "Sign in once to switch instantly";
+			const del = !here && !isAcode
+				? el("button", { class: "am-btn", "aria-label": "Remove", style: "flex:none;width:36px;height:36px;padding:0;margin:0;display:flex;align-items:center;justify-content:center", onclick: (e) => { e.stopPropagation(); this.accRemove(a); } }, this.ico("trash", 20))
+				: null;
 			return el(
 				"div",
-				{ class: `am-sr${here ? "" : " tap"}`, ...(here ? {} : { onclick: () => (ready ? this.accSwitchNow(a) : this.accSwitchSheet(a)) }) },
-				this.avatar(a, 36),
+				{ class: `am-sr${here ? "" : " tap"}`, style: "min-height:64px;align-items:center", ...(here ? {} : { onclick: () => (ready ? this.accSwitchNow(a) : this.accSwitchSheet(a)) }) },
+				this.avatar(a, 40),
 				el("div", { class: "tx" }, el("b", { text: a.name }), el("small", { text: sub })),
 				del,
-				here ? this.ico("check", 20) : ready ? this.ico("chev", 18) : this.ico("lock", 18),
+				slot(here ? this.ico("check", 22) : ready ? this.ico("chev", 22) : this.ico("lock", 22)),
 			);
 		});
-		return [
-			this.pfsLabel("Your accounts"),
-			rows.length ? this.pfsGroup(...rows) : this.pfsNote("No accounts saved yet."),
-			this.pfsGroup(this.pfsRow({ icon: "userplus", title: "Add another account", sub: "Sign in to it once in Acode", onclick: () => this.accSwitchSheet(null) })),
-			this.pfsNote("Sign in to each account once in Acode and open the chat. After that you can switch between your accounts here instantly. Your device keeps a private session for each one, and removing an account signs it out on the server too."),
-		];
+		// One list with the "add" row at the bottom, so there is no odd gap between two boxes.
+		rows.push(
+			el(
+				"div",
+				{ class: "am-sr tap", style: "min-height:64px;align-items:center", onclick: () => this.accSwitchSheet(null) },
+				el("span", { class: "ic", style: "width:40px;height:40px;display:flex;align-items:center;justify-content:center;flex:none" }, this.ico("userplus", 22)),
+				el("div", { class: "tx" }, el("b", { text: "Add another account" }), el("small", { text: "Sign in to it once in Acode" })),
+				slot(this.ico("chev", 22)),
+			),
+		);
+		const out = [this.pfsLabel("Your accounts"), this.pfsGroup(...rows)];
+		// The account you're on must be saved before you sign in to another one in Acode, or it will need signing in again.
+		if (cur && !curSaved) {
+			out.push(
+				this.pfsGroup(this.pfsRow({ icon: "shield", title: "Save this account for switching", sub: this.linkErr ? `Not saved: ${this.linkErr}` : "Do this before you sign in to another account in Acode", onclick: () => this.accSaveNow() })),
+			);
+		}
+		out.push(this.pfsNote("Each account needs to be signed in once in Acode, with the chat opened once, and saved here. After that you can switch between your accounts instantly, with no login. Your device keeps a private session for each one, and removing an account signs it out on the server too."));
+		return out;
 	}
 
 	// Shown for an account that hasn't been signed in on this device yet (or whose session ended).
