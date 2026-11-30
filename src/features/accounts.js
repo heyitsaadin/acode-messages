@@ -140,24 +140,53 @@ export class AccountsMethods {
 	/* ---------- server sessions ---------- */
 
 	// Right after Acode has vouched for an account: ask the server to remember this device for it.
-	async accLink(token) {
+	// Returns true when the account is (now) saved on this device. linkErr says why not.
+	async accLink(token, force = false) {
 		const uid = jwtUid(token);
-		if (!uid || this.accSession(uid)) return;
-		if (Date.now() - (this.linkAt || 0) < 120000) return; // don't hammer an older server that doesn't know sessions
+		if (!uid) {
+			this.linkErr = "couldn't read the account from the chat token";
+			return false;
+		}
+		if (this.accSession(uid)) return true;
+		if (!force && Date.now() - (this.linkAt || 0) < 120000) return false; // don't hammer an older server that doesn't know sessions
 		this.linkAt = Date.now();
+		this.linkErr = "";
 		try {
 			const r = await fetch(`${this.base}/api/session`, {
 				method: "POST",
 				headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
 				body: JSON.stringify({ label: "Acode Messages" }),
 			});
-			if (!r.ok) return;
-			const { refresh } = await r.json();
-			if (refresh) {
-				this.accSetSession(uid, refresh);
-				if (this.$page && String(this.pfsPage) === "accounts") this.pfsOpen("accounts", "back");
+			if (!r.ok) {
+				let m = "";
+				try {
+					m = (await r.json()).error || "";
+				} catch {}
+				this.linkErr = r.status === 404 ? "the server doesn't have the sessions update yet" : m || `server said ${r.status}`;
+				return false;
 			}
-		} catch {}
+			const { refresh } = await r.json();
+			if (!refresh) {
+				this.linkErr = "the server didn't return a session";
+				return false;
+			}
+			this.accSetSession(uid, refresh);
+			if (this.$page && String(this.pfsPage) === "accounts") this.pfsOpen("accounts", "back");
+			return true;
+		} catch (e) {
+			this.linkErr = e?.message || "network error";
+			return false;
+		}
+	}
+
+	// "Save this account" button: try again right now and say what happened.
+	async accSaveNow() {
+		const t = await this.getToken().catch(() => null);
+		if (!t) return this.flash("Couldn't get a chat token from Acode. Check you're signed in");
+		const ok = await this.accLink(t, true);
+		if (ok) this.flash("Saved. You can switch to this account from anywhere now");
+		else this.flash(`Not saved: ${this.linkErr}`);
+		this.pfsOpen("accounts", "back");
 	}
 
 	// A fresh chat token for an account this device has a session for.
