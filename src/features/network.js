@@ -41,11 +41,16 @@ export class NetworkMethods {
 
 	cachedUser() {
 		const u = ls.get("cached-logged-in-user");
-		return u && u.id ? this.withMine(this.accRemember(normUser(u))) : null;
+		const acode = u && u.id ? this.accRemember(normUser(u)) : null; // Acode's own account is always kept in the saved list
+		// Acting as another saved account: that one is who you are in the chat.
+		const act = this.accActive();
+		if (act) return this.withMine(this.accUser(act.id)) || acode;
+		return acode ? this.withMine(acode) : null;
 	}
 
 	async getUser() {
 		this.loginError = "";
+		if (this.accActive()) return this.cachedUser();
 		try {
 			const res = await this.authFetch("login");
 			if (!res) return this.cachedUser();
