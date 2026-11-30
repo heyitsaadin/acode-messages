@@ -37,6 +37,7 @@ export class PageMethods {
 		this.$ph = el("div", { class: "am-ph" });
 		this.$plist = el("div", { class: "am-plist" });
 		this.$me = el("div", { class: "am-foot" });
+		this.accBindBar(this.$me); // hold the profile bar to switch account
 		this.$vchip = el("div", { class: "am-vchip", onclick: () => this.voice && this.openChannel(this.voice.channel) }, this.ico("headset", 20), el("b", { text: "" }), this.ico("chev", 18));
 		const home = el("div", { class: "am-home" }, el("div", { class: "am-hbody" }, this.$rail, el("div", { class: "am-panel" }, this.$ph, this.$plist)), this.$me, this.$vchip);
 

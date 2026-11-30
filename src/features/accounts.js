@@ -131,9 +131,19 @@ export class AccountsMethods {
 
 	// Everything held in memory for the previous account.
 	accReset() {
+		// Anything still on its way for the old account (a token request, the home list) has to be ignored when it
+		// comes back. Before this, such a late answer could put the old account's data or token into the new chat,
+		// and the new chat's own home request would just reuse the old one: the screen kept showing the old account
+		// until you switched tabs.
+		this.accGen = (this.accGen || 0) + 1;
+		this.homeEpoch = (this.homeEpoch || 0) + 1;
+		this.homeBusy = null;
 		this.token = null;
 		this.tokenAt = 0;
 		this.tokenP = null;
+		// A text that was typed as the old account but hasn't gone out yet must not be sent as the new one.
+		for (const j of this.outbox || []) if (!j.started) j.done = true;
+		this.outbox = [];
 		this.state = { user: null, home: { groups: [], dms: [], friends: [], requests: [] }, tab: "dm", channel: null };
 		this.members = {};
 		this.gdata = {};
@@ -146,6 +156,45 @@ export class AccountsMethods {
 				if (k?.startsWith("am-msgs:")) localStorage.removeItem(k);
 			}
 		} catch {}
+	}
+
+	// Close the chat, forget the old account and open it again as the current one.
+	// `fresh` is a chat token already fetched for the new account.
+	async accReload(fresh = null) {
+		if (this.accReloading) return;
+		this.accReloading = true;
+		try {
+			this.closeSheet();
+			// Acode takes a tab down asynchronously. Opening the new tab straight away raced with that: Acode could
+			// finish removing the old one after the new one was up and leave you on the wrong screen. So wait for it.
+			const tab = this.tab;
+			let gone = null;
+			if (tab) {
+				gone = new Promise((resolve) => {
+					try {
+						tab.on("close", () => resolve());
+					} catch {
+						resolve();
+					}
+					setTimeout(resolve, 1500); // never wait forever
+				});
+			}
+			this.close();
+			if (gone) await gone;
+			this.accReset();
+			if (fresh) {
+				this.token = fresh;
+				this.tokenAt = Date.now();
+			}
+			await new Promise((resolve) => setTimeout(resolve, 120)); // let Acode settle on whichever tab it moves to
+			const opened = this.open();
+			try {
+				this.tab?.makeActive?.(); // the new tab must be the one in front
+			} catch {}
+			await opened;
+		} finally {
+			this.accReloading = false;
+		}
 	}
 
 	/* ---------- server sessions ---------- */
@@ -182,7 +231,7 @@ export class AccountsMethods {
 				return false;
 			}
 			this.accSetSession(uid, refresh);
-			if (this.$page && String(this.pfsPage) === "accounts") this.pfsOpen("accounts", "back");
+			this.accRefreshUi();
 			return true;
 		} catch (e) {
 			this.linkErr = e?.message || "network error";
@@ -197,7 +246,14 @@ export class AccountsMethods {
 		const ok = await this.accLink(t, true);
 		if (ok) this.flash("Saved. You can switch to this account from anywhere now");
 		else this.flash(`Not saved: ${this.linkErr}`);
-		this.pfsOpen("accounts", "back");
+		this.accRefreshUi();
+	}
+
+	// Redraw whichever account screen is open: the account manager sheet or the Settings page.
+	accRefreshUi() {
+		if (!this.$page) return;
+		if (this.accMgrOpen()) this.accManager();
+		else if (String(this.pfsPage) === "accounts") this.pfsOpen("accounts", "back");
 	}
 
 	// A fresh chat token for an account this device has a session for.
@@ -220,16 +276,22 @@ export class AccountsMethods {
 		if (String(ls.get(ACTIVE)?.id) === String(id)) ls.set(ACTIVE, null);
 		if (!this.$page) return;
 		this.flash(`${a?.name || "That account"} was signed out. Sign in to it once more to use it`);
-		setTimeout(() => {
-			this.close();
-			this.accReset();
-			this.open();
-		}, 600);
+		setTimeout(() => this.accReload(), 600);
 	}
 
 	/* ---------- switching ---------- */
 
 	async accSwitchNow(a) {
+		if (this.accSwitching) return; // a double tap must not start two switches
+		this.accSwitching = true;
+		try {
+			await this.accSwitchRun(a);
+		} finally {
+			this.accSwitching = false;
+		}
+	}
+
+	async accSwitchRun(a) {
 		const from = this.me?.id || null;
 		const acode = this.acodeId();
 		let fresh = null;
@@ -254,14 +316,7 @@ export class AccountsMethods {
 			ls.set("am-token", { t: fresh, at: Date.now(), uid: a.id });
 		}
 		ls.set(PENDING, { id: a.id, known: from, at: Date.now() });
-		this.closeSheet();
-		this.close();
-		this.accReset();
-		if (fresh) {
-			this.token = fresh;
-			this.tokenAt = Date.now();
-		}
-		this.open();
+		await this.accReload(fresh);
 	}
 
 	// When the chat tab comes back to the front, check whether Acode was switched to another account meanwhile.
@@ -269,11 +324,7 @@ export class AccountsMethods {
 		const id = this.accIdentity();
 		const cur = this.state?.user?.id;
 		if (!id || !cur || String(id) === String(cur)) return;
-		setTimeout(() => {
-			this.close();
-			this.accReset();
-			this.open();
-		}, 0);
+		setTimeout(() => this.accReload(), 0);
 	}
 
 	// After a switch: confirm it once the chat has opened as the new account.
@@ -289,6 +340,129 @@ export class AccountsMethods {
 		if (p.id ? String(p.id) !== String(u.id) : String(p.known || "") === String(u.id)) return;
 		this.flash(`Switched to ${u.name}`);
 		ls.set(PENDING, null);
+	}
+
+	/* ---------- account manager: hold the profile bar ---------- */
+
+	// Hold the profile bar on the home screen to pull up the account manager.
+	accBindBar($b) {
+		if (!$b) return;
+		$b.style.webkitTouchCallout = "none";
+		$b.style.webkitUserSelect = "none";
+		$b.style.userSelect = "none";
+		let timer = null;
+		let fired = false;
+		let sx = 0;
+		let sy = 0;
+		const cancel = () => {
+			clearTimeout(timer);
+			timer = null;
+		};
+		$b.addEventListener(
+			"touchstart",
+			(e) => {
+				fired = false;
+				if (e.touches.length !== 1 || e.target.closest?.(".am-bell")) return; // the bell has its own tap
+				sx = e.touches[0].clientX;
+				sy = e.touches[0].clientY;
+				clearTimeout(timer);
+				timer = setTimeout(() => {
+					fired = true;
+					timer = null;
+					this.accHeld = Date.now();
+					try {
+						navigator.vibrate?.(12);
+					} catch {}
+					this.accManager();
+				}, 420);
+			},
+			{ passive: true },
+		);
+		$b.addEventListener(
+			"touchmove",
+			(e) => {
+				const t = e.touches[0];
+				if (timer && (Math.abs(t.clientX - sx) > 9 || Math.abs(t.clientY - sy) > 9)) cancel();
+			},
+			{ passive: true },
+		);
+		$b.addEventListener("touchend", (e) => {
+			cancel();
+			// A long press is not a tap: don't let it go on to open your profile.
+			if (fired) {
+				e.preventDefault();
+				fired = false;
+			}
+		});
+		$b.addEventListener(
+			"touchcancel",
+			() => {
+				cancel();
+				fired = false;
+			},
+			{ passive: true },
+		);
+		// Some webviews still send a click after a long press: swallow it so the profile doesn't open under the manager.
+		$b.addEventListener(
+			"click",
+			(e) => {
+				if (Date.now() - (this.accHeld || 0) < 700) {
+					e.stopImmediatePropagation();
+					e.preventDefault();
+				}
+			},
+			true,
+		);
+		// Desktop / emulator: right click does the same.
+		$b.addEventListener("contextmenu", (e) => {
+			e.preventDefault();
+			if (Date.now() - (this.accHeld || 0) < 800) return; // the long press already opened it
+			this.accHeld = Date.now();
+			this.accManager();
+		});
+	}
+
+	// True while the account manager is the sheet on screen.
+	accMgrOpen() {
+		return !!this.$page && !!this.$sheet?.classList.contains("open") && this.accMgrSeq === this.sheetSeq;
+	}
+
+	// The short way to switch: a sheet with every saved account. Tap one to switch.
+	accManager() {
+		if (!this.$sheet || !this.$page || !this.state.user) return;
+		const el = this.el.bind(this);
+		const cur = this.accIdentity();
+		const acode = this.acodeId();
+		const tokenless = this.accTokenless();
+		// First time: find out whether Acode gives chat tokens, then redraw with the right states.
+		if (ls.get("am-tokenless") == null && !this.accActive()) {
+			this.getToken()
+				.catch(() => null)
+				.then(() => {
+					if (ls.get("am-tokenless") != null && this.accMgrOpen()) this.accManager();
+				});
+		}
+		const curSaved = !!this.accSession(cur) || !!this.accActive() || tokenless;
+		const rows = this.accList().map((a) => {
+			const here = String(a.id) === String(cur);
+			const ready = String(a.id) === String(acode) || tokenless || !!this.accSession(a.id);
+			const sub = here ? (curSaved ? "Signed in now" : "Signed in now · not saved yet") : ready ? "Tap to switch" : "Sign in once to switch instantly";
+			return el(
+				"div",
+				{ class: "am-it", onclick: () => (here ? this.closeSheet() : ready ? this.accSwitchNow(a) : this.accSwitchSheet(a)) },
+				this.avw(a, 40),
+				el("div", {}, el("span", { text: a.name }), el("small", { text: sub })),
+				this.ico(here ? "check" : ready ? "chev" : "lock", 22),
+			);
+		});
+		const more = [];
+		// The account you're on must be saved before you sign in to another one in Acode, or it will need signing in again.
+		if (cur && !curSaved) more.push(this.item("shield", "Save this account for switching", () => this.accSaveNow(), "", this.linkErr ? `Not saved: ${this.linkErr}` : "Do this before you sign in to another account in Acode"));
+		more.push(this.item("userplus", "Add another account", () => this.accSwitchSheet(null), "", "Sign in to it once in Acode"));
+		more.push(this.item("gear", "Manage accounts", () => this.pfsOpen("accounts"), "", "Remove saved accounts"));
+		const before = this.sheetSeq;
+		this.sheet("Switch account", el("div", { class: "am-mg" }, ...rows), el("div", { class: "am-mg" }, ...more));
+		if (this.sheetSeq !== before) this.accMgrSeq = this.sheetSeq;
 	}
 
 	/* ---------- screens ---------- */
