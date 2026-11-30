@@ -79,10 +79,19 @@ export class NetworkMethods {
 		if (!this.tokenP) {
 			this.tokenP = (async () => {
 				let t = null;
-				try {
-					const r = await this.authFetch("chat-token");
-					t = r ? (await r.json()).token || null : null;
-				} catch {}
+				const act = this.accActive();
+				if (act) {
+					// Acting as another saved account: its session gets a fresh token from our server.
+					const r = await this.accExchange(act.id);
+					t = r.token || null;
+					if (!t && (r.status === 401 || r.status === 404)) this.accLost(act.id);
+				} else {
+					try {
+						const r = await this.authFetch("chat-token");
+						t = r ? (await r.json()).token || null : null;
+					} catch {}
+					if (t) this.accLink(t); // first time for this account on this device: remember it for instant switching
+				}
 				if (t) {
 					this.token = t;
 					this.tokenAt = Date.now();
