@@ -110,6 +110,10 @@ export class AcodeMessages {
 					this.openEditProfile();
 					return;
 				}
+				if (key === "myBots") {
+					this.openBots();
+					return;
+				}
 				if (key === "sendSound") {
 					this.settings.sendSound = !!value;
 					this.appSettings.update();
