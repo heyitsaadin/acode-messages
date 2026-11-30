@@ -300,11 +300,18 @@ export class AccountsMethods {
 		const list = this.accList();
 		// Every row ends in the same fixed-width slot, so the check, arrow and lock line up on one edge.
 		const slot = (node) => el("span", { style: "flex:none;width:28px;display:flex;align-items:center;justify-content:center" }, node);
-		const curSaved = !!this.accSession(cur) || !!this.accActive();
+		const tokenless = this.accTokenless();
+		// First visit: find out whether Acode gives chat tokens, then redraw with the right states.
+		if (ls.get("am-tokenless") == null && !this.accActive()) {
+			this.getToken().catch(() => null).then(() => {
+				if (ls.get("am-tokenless") != null && this.$page && this.pfsPage === "accounts") this.pfsOpen("accounts", "back");
+			});
+		}
+		const curSaved = !!this.accSession(cur) || !!this.accActive() || tokenless;
 		const rows = list.map((a) => {
 			const here = String(a.id) === String(cur);
 			const isAcode = String(a.id) === String(acode);
-			const ready = isAcode || !!this.accSession(a.id);
+			const ready = isAcode || tokenless || !!this.accSession(a.id);
 			const sub = here ? (curSaved ? "Signed in now" : "Signed in now · not saved yet") : ready ? "Tap to switch" : "Sign in once to switch instantly";
 			const del = !here && !isAcode
 				? el("button", { class: "am-btn", "aria-label": "Remove", style: "flex:none;width:36px;height:36px;padding:0;margin:0;display:flex;align-items:center;justify-content:center", onclick: (e) => { e.stopPropagation(); this.accRemove(a); } }, this.ico("trash", 20))
