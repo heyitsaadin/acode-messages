@@ -88,6 +88,11 @@ export class AcodeMessages {
 					info: "Change your picture, banner, name, about me and who can see your profile.",
 				},
 				{
+					key: "myBots",
+					text: "My bots",
+					info: "Make bots, copy their tokens and add them to the groups you manage.",
+				},
+				{
 					key: "sendSound",
 					text: "Send sound",
 					info: "Play a short sound when a message is sent.",
