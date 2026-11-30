@@ -190,6 +190,10 @@ export class FriendsMethods {
 	}
 
 	async openDm(u) {
+		if (this.isBot(u)) {
+			this.flash("Bots can't be messaged privately");
+			return;
+		}
 		try {
 			const { dm } = await this.api("dms", { method: "POST", body: JSON.stringify({ user_id: Number(u.id) }) });
 			this.closeSheet();
