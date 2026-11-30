@@ -1,8 +1,11 @@
-import { ls } from "../util.js";
+import { ls, normUser } from "../util.js";
 
-const KEY = "am-accounts";
+const KEY = "am-accounts"; // accounts seen on this device (name, picture, email)
+const SESS = "am-sessions"; // { [accountId]: refresh secret } -> lets the server hand out chat tokens for that account
+const ACTIVE = "am-active"; // { id, acodeUid }: the chat is acting as this account instead of the one Acode is signed in as
 const PENDING = "am-switch-to";
 const MAX = 8;
+const FIELDS = ["name", "avatar_url", "email", "verified", "acode_pro", "is_admin"];
 
 // The chat token is a JWT; read the account id out of it so a token is never reused for another account.
 export const jwtUid = (t) => {
@@ -15,36 +18,96 @@ export const jwtUid = (t) => {
 };
 
 export class AccountsMethods {
-	/* ---------- saved accounts ----------
-	   Acode Messages has no logins of its own: you are whoever Acode is signed in as. So this only
-	   remembers which accounts have been used here (name, picture, email) to make switching quick,
-	   and makes sure nothing from one account (token, cached chat) leaks into the next. */
+	/* ---------- how switching works ----------
+	   Acode Messages has no logins of its own: the first time an account opens the chat, Acode vouches for it.
+	   At that moment the server also hands this device a long-lived session secret for that account
+	   (stored only here; the server keeps just a hash). From then on the chat can ask the server for a fresh
+	   short-lived token for any account it has a session for, so switching is instant and needs no Acode login.
+	   The account Acode itself is signed in as never needs a session: switching back to it just uses Acode. */
 
 	accList() {
 		const l = ls.get(KEY, []);
 		return Array.isArray(l) ? l : [];
 	}
 
-	// Called every time the signed-in Acode user is read. Adds or refreshes that account in the list.
+	acodeId() {
+		return ls.get("cached-logged-in-user")?.id ?? null;
+	}
+
+	accSessions() {
+		const s = ls.get(SESS, {});
+		return s && typeof s === "object" ? s : {};
+	}
+
+	accSession(id) {
+		return this.accSessions()[String(id)] || null;
+	}
+
+	accSetSession(id, refresh) {
+		const s = this.accSessions();
+		if (refresh) s[String(id)] = refresh;
+		else delete s[String(id)];
+		ls.set(SESS, s);
+	}
+
+	// Set while the chat acts as a different account than Acode's. Cleared when it no longer makes sense.
+	accActive() {
+		const a = ls.get(ACTIVE);
+		if (!a?.id) return null;
+		const acode = this.acodeId();
+		// Acode was signed in to someone else since: that choice wins.
+		if (acode && a.acodeUid && String(acode) !== String(a.acodeUid)) return ls.set(ACTIVE, null);
+		// Without its session there is nothing to sign in with.
+		if (!this.accSession(a.id)) return ls.set(ACTIVE, null);
+		return a;
+	}
+
+	// The account the chat is acting as right now.
+	accIdentity() {
+		return this.accActive()?.id ?? this.acodeId();
+	}
+
+	// An account as the chat shows it, built from what was saved about it.
+	accUser(id) {
+		const a = this.accList().find((x) => String(x.id) === String(id));
+		return a ? normUser({ id: a.id, name: a.name, avatar_url: a.avatar_url, verified: a.verified, acode_pro: a.acode_pro, is_admin: a.is_admin }) : null;
+	}
+
+	// Called every time a signed-in user is read. Adds or refreshes that account in the list.
 	accRemember(u) {
 		if (!u?.id) return u;
-		this.accSync(u.id);
+		this.accSync();
+		const cu = ls.get("cached-logged-in-user");
 		const list = this.accList();
-		const entry = { id: u.id, name: u.name || "user", avatar_url: u.avatar_url || null, email: u.email || ls.get("cached-logged-in-user")?.email || null };
 		const i = list.findIndex((a) => String(a.id) === String(u.id));
+		const entry = {
+			id: u.id,
+			name: u.name || list[i]?.name || "user",
+			avatar_url: u.avatar_url || list[i]?.avatar_url || null,
+			email: u.email || (cu && String(cu.id) === String(u.id) ? cu.email : null) || list[i]?.email || null,
+			verified: !!u.verified,
+			acode_pro: !!u.acode_pro,
+			is_admin: !!u.is_admin,
+		};
 		if (i < 0) list.push(entry);
-		else if (["name", "avatar_url", "email"].every((k) => list[i][k] === entry[k])) return u;
+		else if (FIELDS.every((k) => list[i][k] === entry[k])) return u;
 		else list[i] = entry;
 		ls.set(KEY, list.slice(-MAX));
 		return u;
 	}
 
-	accForget(id) {
-		ls.set(KEY, this.accList().filter((a) => String(a.id) !== String(id)));
+	// Forget an account here, and sign its session out on the server too.
+	accRemove(a) {
+		const refresh = this.accSession(a.id);
+		if (refresh) fetch(`${this.base}/api/session`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refresh }) }).catch(() => {});
+		this.accSetSession(a.id, null);
+		ls.set(KEY, this.accList().filter((x) => String(x.id) !== String(a.id)));
+		if (String(ls.get(ACTIVE)?.id) === String(a.id)) ls.set(ACTIVE, null);
+		this.pfsOpen("accounts", "back");
 	}
 
-	// Drops the chat token if it belongs to a different account than the one Acode is signed in as now.
-	accSync(id = ls.get("cached-logged-in-user")?.id) {
+	// Drops the chat token if it belongs to a different account than the one the chat is acting as.
+	accSync(id = this.accIdentity()) {
 		if (!id) return;
 		const t = ls.get("am-token");
 		const owner = t?.uid ?? jwtUid(t?.t);
@@ -65,11 +128,101 @@ export class AccountsMethods {
 		this.gdata = {};
 		this.lastId = 0;
 		this.homeSig = null;
+		// Cached messages are per channel, not per account.
+		try {
+			for (let i = localStorage.length - 1; i >= 0; i--) {
+				const k = localStorage.key(i);
+				if (k?.startsWith("am-msgs:")) localStorage.removeItem(k);
+			}
+		} catch {}
+	}
+
+	/* ---------- server sessions ---------- */
+
+	// Right after Acode has vouched for an account: ask the server to remember this device for it.
+	async accLink(token) {
+		const uid = jwtUid(token);
+		if (!uid || this.accSession(uid)) return;
+		if (Date.now() - (this.linkAt || 0) < 120000) return; // don't hammer an older server that doesn't know sessions
+		this.linkAt = Date.now();
+		try {
+			const r = await fetch(`${this.base}/api/session`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+				body: JSON.stringify({ label: "Acode Messages" }),
+			});
+			if (!r.ok) return;
+			const { refresh } = await r.json();
+			if (refresh) {
+				this.accSetSession(uid, refresh);
+				if (this.$page && String(this.pfsPage) === "accounts") this.pfsOpen("accounts", "back");
+			}
+		} catch {}
+	}
+
+	// A fresh chat token for an account this device has a session for.
+	async accExchange(id) {
+		const refresh = this.accSession(id);
+		if (!refresh) return { status: 401 };
+		try {
+			const r = await fetch(`${this.base}/api/session`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refresh }) });
+			if (r.ok) return await r.json();
+			return { status: r.status };
+		} catch {
+			return { status: 0 };
+		}
+	}
+
+	// The server no longer accepts this account's session (signed out, expired): back to what Acode says.
+	accLost(id) {
+		const a = this.accList().find((x) => String(x.id) === String(id));
+		this.accSetSession(id, null);
+		if (String(ls.get(ACTIVE)?.id) === String(id)) ls.set(ACTIVE, null);
+		if (!this.$page) return;
+		this.flash(`${a?.name || "That account"} was signed out. Sign in to it once more to use it`);
+		setTimeout(() => {
+			this.close();
+			this.accReset();
+			this.open();
+		}, 600);
+	}
+
+	/* ---------- switching ---------- */
+
+	async accSwitchNow(a) {
+		const from = this.me?.id || null;
+		const acode = this.acodeId();
+		let fresh = null;
+		if (String(a.id) === String(acode)) {
+			ls.set(ACTIVE, null); // back to the account Acode is signed in as
+		} else {
+			if (!this.accSession(a.id)) return this.accSwitchSheet(a);
+			const r = await this.accExchange(a.id);
+			if (!r.token) {
+				if (r.status === 401 || r.status === 404) {
+					this.accSetSession(a.id, null);
+					return this.accSwitchSheet(a);
+				}
+				return this.flash(r.status === 501 ? "The server doesn't support this yet. Update acode-messages-server first." : "Couldn't reach the server. Check your connection and try again");
+			}
+			fresh = r.token;
+			ls.set(ACTIVE, { id: a.id, acodeUid: acode });
+			ls.set("am-token", { t: fresh, at: Date.now(), uid: a.id });
+		}
+		ls.set(PENDING, { id: a.id, known: from, at: Date.now() });
+		this.closeSheet();
+		this.close();
+		this.accReset();
+		if (fresh) {
+			this.token = fresh;
+			this.tokenAt = Date.now();
+		}
+		this.open();
 	}
 
 	// When the chat tab comes back to the front, check whether Acode was switched to another account meanwhile.
 	accWatch() {
-		const id = ls.get("cached-logged-in-user")?.id;
+		const id = this.accIdentity();
 		const cur = this.state?.user?.id;
 		if (!id || !cur || String(id) === String(cur)) return;
 		setTimeout(() => {
@@ -79,16 +232,18 @@ export class AccountsMethods {
 		}, 0);
 	}
 
-	// After a switch: say "Switched to X" once the chat opens as that account.
+	// After a switch: confirm it once the chat has opened as the new account.
 	accArrived() {
+		const u = this.state.user;
+		if (u?.id) this.accRemember(u);
+		if (this.token) this.accLink(this.token); // an account that was already signed in before sessions existed
 		const p = ls.get(PENDING);
 		if (!p) return;
-		const u = this.state.user;
 		if (Date.now() - (p.at || 0) > 3600000) return ls.set(PENDING, null);
 		if (!u?.id) return;
 		// Still the same account as before the switch: keep waiting, the person hasn't switched yet.
 		if (p.id ? String(p.id) !== String(u.id) : String(p.known || "") === String(u.id)) return;
-		this.flash(`Signed in as ${u.name}`);
+		this.flash(`Switched to ${u.name}`);
 		ls.set(PENDING, null);
 	}
 
@@ -96,37 +251,39 @@ export class AccountsMethods {
 
 	pfsAccounts() {
 		const el = this.el.bind(this);
-		const cur = this.me?.id;
+		const cur = this.accIdentity();
+		const acode = this.acodeId();
 		const list = this.accList();
 		const rows = list.map((a) => {
 			const here = String(a.id) === String(cur);
+			const ready = String(a.id) === String(acode) || !!this.accSession(a.id);
+			const sub = here ? "Signed in now" : ready ? "Tap to switch" : "Sign in once to switch instantly";
+			const del = !here && String(a.id) !== String(acode) ? el("button", { class: "am-btn", "aria-label": "Remove", onclick: (e) => { e.stopPropagation(); this.accRemove(a); } }, this.ico("trash", 18)) : null;
 			return el(
 				"div",
-				{ class: `am-sr${here ? "" : " tap"}`, ...(here ? {} : { onclick: () => this.accSwitchSheet(a) }) },
+				{ class: `am-sr${here ? "" : " tap"}`, ...(here ? {} : { onclick: () => (ready ? this.accSwitchNow(a) : this.accSwitchSheet(a)) }) },
 				this.avatar(a, 36),
-				el("div", { class: "tx" }, el("b", { text: a.name }), el("small", { text: here ? "Signed in now" : a.email || "Saved account" })),
-				here ? this.ico("check", 20) : this.ico("chev", 18),
+				el("div", { class: "tx" }, el("b", { text: a.name }), el("small", { text: sub })),
+				del,
+				here ? this.ico("check", 20) : ready ? this.ico("chev", 18) : this.ico("lock", 18),
 			);
 		});
 		return [
 			this.pfsLabel("Your accounts"),
 			rows.length ? this.pfsGroup(...rows) : this.pfsNote("No accounts saved yet."),
-			this.pfsGroup(this.pfsRow({ icon: "userplus", title: "Add another account", sub: "Sign in to a different Acode account", onclick: () => this.accSwitchSheet(null) })),
-			this.pfsNote("Accounts are added here automatically the first time you open the chat while signed in to them. Only the name, picture and email are saved on this device, never passwords."),
+			this.pfsGroup(this.pfsRow({ icon: "userplus", title: "Add another account", sub: "Sign in to it once in Acode", onclick: () => this.accSwitchSheet(null) })),
+			this.pfsNote("Sign in to each account once in Acode and open the chat. After that you can switch between your accounts here instantly. Your device keeps a private session for each one, and removing an account signs it out on the server too."),
 		];
 	}
 
+	// Shown for an account that hasn't been signed in on this device yet (or whose session ended).
 	accSwitchSheet(target) {
-		const name = target ? target.name : "another account";
+		const name = target ? target.name : "the account";
 		const nodes = [
-			this.el("div", { class: "am-sub", style: "margin:0 18px 12px", text: `Acode Messages uses whichever account Acode is signed in to. To use ${name}: open your Acode profile, log out, then log in as ${target?.email || name}. Come back to the chat and it switches over by itself.` }),
-			this.item("leave", "Go to Acode to switch", () => this.accGo(target), "", "Closes the chat so you can use Profile → Login"),
+			this.el("div", { class: "am-sub", style: "margin:0 18px 12px", text: `To add ${name}: open Acode's Profile, log out, log in to it, then open the chat once. This is the only time you need to; after that it switches instantly from here. Your other accounts stay saved.` }),
+			this.item("leave", "Go to Acode to sign in", () => this.accGo(target), "", "Closes the chat so you can use Profile → Login"),
 		];
-		if (target) nodes.push(this.item("trash", "Remove from this list", () => {
-			this.accForget(target.id);
-			this.pfsOpen("accounts", "back");
-		}, "danger", "Only forgets it here, your Acode account is untouched"));
-		this.sheet(target ? `Switch to ${target.name}` : "Add another account", ...nodes);
+		this.sheet(target ? `Add ${target.name}` : "Add another account", ...nodes);
 	}
 
 	accGo(target) {
