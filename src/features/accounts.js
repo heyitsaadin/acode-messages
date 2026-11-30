@@ -193,7 +193,7 @@ export class AccountsMethods {
 	// "Save this account" button: try again right now and say what happened.
 	async accSaveNow() {
 		const t = await this.getToken().catch(() => null);
-		if (!t) return this.flash("Couldn't get a chat token from Acode. Check you're signed in");
+		if (!t) return this.flash(`Acode gave no chat token${this.loginError ? ` (${this.loginError})` : ""}. You don't need one: switching works without it`);
 		const ok = await this.accLink(t, true);
 		if (ok) this.flash("Saved. You can switch to this account from anywhere now");
 		else this.flash(`Not saved: ${this.linkErr}`);
