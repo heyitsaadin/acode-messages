@@ -359,7 +359,7 @@ export class AccountsMethods {
 	async accGo(target) {
 		// Leaving without saving this account would mean signing in to it again later, so save it first.
 		const cur = this.accIdentity();
-		if (cur && !this.accSession(cur) && !this.accActive()) {
+		if (cur && !this.accSession(cur) && !this.accActive() && !(await this.accNoTokens())) {
 			const t = await this.getToken().catch(() => null);
 			if (!t || !(await this.accLink(t, true))) {
 				return this.flash(`Couldn't save ${this.me?.name || "this account"} first (${this.linkErr || "no chat token"}). Without that, switching won't be instant`);
