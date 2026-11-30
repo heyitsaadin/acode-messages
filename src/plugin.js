@@ -167,4 +167,5 @@ mixin(AcodeMessages, [
 	AlertMethods,
 	ReactionsMethods,
 	AccountsMethods,
+	BotsMethods,
 ]);
