@@ -229,6 +229,10 @@ export class AccountsMethods {
 		let fresh = null;
 		if (String(a.id) === String(acode)) {
 			ls.set(ACTIVE, null); // back to the account Acode is signed in as
+		} else if (!this.accSession(a.id) && (await this.accNoTokens())) {
+			// No chat tokens on this server: the chat identifies you by the saved account details, so just switch.
+			ls.set(ACTIVE, { id: a.id, acodeUid: acode, local: true });
+			ls.set("am-token", null);
 		} else {
 			if (!this.accSession(a.id)) return this.accSwitchSheet(a);
 			const r = await this.accExchange(a.id);
