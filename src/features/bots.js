@@ -11,6 +11,19 @@ export class BotsMethods {
 		this.botsList();
 	}
 
+	// Signs the browser in to this account: the server makes a device session (the same thing account switching uses),
+	// and the website page takes its secret from the part of the link after "#", which is never sent to any server.
+	async botWeb() {
+		this.flash("Opening the website…");
+		try {
+			const { refresh } = await this.api("session", { method: "POST", body: JSON.stringify({ label: "Bots website" }) });
+			if (!refresh) throw new Error("The server didn't return a sign-in link");
+			window.open(`${this.base}/bots.html#r=${refresh}`, "_system");
+		} catch (e) {
+			this.flash(/HTTP 404/.test(e?.message || "") ? "This server doesn't have the website yet. Update acode-messages-server first." : e?.message || "Couldn't open the website");
+		}
+	}
+
 	botErr(e) {
 		const m = e?.message || "Something went wrong";
 		if (/migration 024/i.test(m)) return "Greetings need the server's latest database update (migration 024) first.";
