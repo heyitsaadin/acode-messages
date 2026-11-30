@@ -1,4 +1,5 @@
 import { ICONS } from "../icons.js";
+import { BOT_ID_BASE } from "../constants.js";
 
 export class UiHelpersMethods {
 	/* ---------- UI helpers ---------- */
