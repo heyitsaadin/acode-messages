@@ -47,6 +47,7 @@ export class BotsMethods {
 			$list,
 			$e,
 			this.item("plus", "Create a bot", () => this.botForm(null)),
+			this.item("globe", "Manage on the website", () => this.botWeb(), "", "Edit your bots and greetings in a browser"),
 			this.item("close", "Close", () => this.closeSheet()),
 		);
 		this.api("bots", { cache: "no-store" })
