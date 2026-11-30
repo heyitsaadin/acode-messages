@@ -67,6 +67,12 @@ export class AccountsMethods {
 		return ls.get("am-tokenless") === true;
 	}
 
+	// Same, but asks Acode first if we have never found out.
+	async accNoTokens() {
+		if (ls.get("am-tokenless") == null && !this.accActive()) await this.getToken().catch(() => null);
+		return this.accTokenless();
+	}
+
 	// The account the chat is acting as right now.
 	accIdentity() {
 		return this.accActive()?.id ?? this.acodeId();
