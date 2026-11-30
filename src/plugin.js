@@ -41,6 +41,7 @@ import { UnreadMethods } from "./features/unread.js";
 import { AlertMethods } from "./features/alerts.js";
 import { ReactionsMethods } from "./features/reactions.js";
 import { AccountsMethods } from "./features/accounts.js";
+import { BotsMethods } from "./features/bots.js";
 
 // The class itself only holds the constructor and settings. Everything else lives in
 // features/*.js and is attached below, so `this` works the same across all files.
