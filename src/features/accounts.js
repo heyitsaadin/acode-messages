@@ -317,7 +317,7 @@ export class AccountsMethods {
 		// The account you're on must be saved before you sign in to another one in Acode, or it will need signing in again.
 		if (cur && !curSaved) {
 			out.push(
-				this.pfsGroup(this.pfsRow({ icon: "shield", title: "Save this account for switching", sub: this.linkErr ? `Not saved: ${this.linkErr}` : "Do this before you sign in to another account in Acode", onclick: () => this.accSaveNow() })),
+				el("div", { style: "margin-top:14px" }, this.pfsGroup(this.pfsRow({ icon: "shield", title: "Save this account for switching", sub: this.linkErr ? `Not saved: ${this.linkErr}` : "Do this before you sign in to another account in Acode", onclick: () => this.accSaveNow() }))),
 			);
 		}
 		out.push(this.pfsNote("Each account needs to be signed in once in Acode, with the chat opened once, and saved here. After that you can switch between your accounts instantly, with no login. Your device keeps a private session for each one, and removing an account signs it out on the server too."));
