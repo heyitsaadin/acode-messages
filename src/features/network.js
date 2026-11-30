@@ -77,7 +77,10 @@ export class NetworkMethods {
 
 	renewToken() {
 		if (!this.tokenP) {
-			this.tokenP = (async () => {
+			// accGen goes up every time the chat is switched to another account (see accReset). A request that was
+			// started for the old account must not hand its token to the new one when it finally comes back.
+			const gen = this.accGen || 0;
+			const run = (async () => {
 				let t = null;
 				const act = this.accActive();
 				if (act?.local) {
@@ -88,7 +91,7 @@ export class NetworkMethods {
 					// Acting as another saved account: its session gets a fresh token from our server.
 					const r = await this.accExchange(act.id);
 					t = r.token || null;
-					if (!t && (r.status === 401 || r.status === 404)) this.accLost(act.id);
+					if (!t && (r.status === 401 || r.status === 404) && gen === (this.accGen || 0)) this.accLost(act.id);
 				} else {
 					let answered = false;
 					try {
@@ -102,6 +105,8 @@ export class NetworkMethods {
 					if (answered) ls.set("am-tokenless", !t);
 					if (t) this.accLink(t); // first time for this account on this device: remember it for instant switching
 				}
+				// The chat was switched to another account while this was on its way: the answer belongs to the old one.
+				if (gen !== (this.accGen || 0)) return null;
 				if (t) {
 					this.token = t;
 					this.tokenAt = Date.now();
@@ -112,9 +117,12 @@ export class NetworkMethods {
 					this.tokenAt = Date.now() - TOKEN_MS + 30000;
 				}
 				return this.token;
-			})().finally(() => {
-				this.tokenP = null;
+			})();
+			const p = run.finally(() => {
+				// Only clear our own request, never a newer one started after a switch.
+				if (this.tokenP === p) this.tokenP = null;
 			});
+			this.tokenP = p;
 		}
 		return this.tokenP;
 	}
