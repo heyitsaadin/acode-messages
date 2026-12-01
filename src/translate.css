@@ -1,12 +1,3 @@
 
-/* translating / failed notice under a message (features/translate.js) */
-.am-tr{margin:6px 0 2px;padding:6px 6px 7px 10px;border-left:3px solid var(--active-color,#2f6fed);border-radius:0 10px 10px 0;background:rgba(127,127,127,.12);font-size:15px;line-height:1.38;white-space:normal}
-.am-tr.busy{display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:13px;opacity:.75}
-.am-tr.busy .am-i{animation:am-blink 1s ease-in-out infinite}
-.am-tr.err{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;font-size:13px;color:#f23f43;border-left-color:#f23f43}
-.am-tr.err span{flex:1;min-width:0}
-.am-tr.err button{border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;padding:3px 8px;border-radius:8px}
-.am-tr.err button:active{background:rgba(127,127,127,.3)}
-/* the chosen language in the language list */
+/* the chosen language in the language list (features/translate.js) */
 .am-sr.pick>.am-i:last-child{opacity:1;color:var(--active-color,#2f6fed)}
-@media (prefers-reduced-motion:reduce){.am-tr.busy .am-i{animation:none}}
