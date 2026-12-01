@@ -137,6 +137,7 @@ export class ProfileSettingsMethods {
 				this.pfsRow({ icon: "user", title: "Account", sub: "Display name, about me and sign-in", onclick: () => this.pfsOpen("account") }),
 				this.pfsRow({ icon: "palette", title: "Appearance", sub: "Who can see your profile", onclick: () => this.pfsOpen("appearance") }),
 				this.pfsRow({ icon: "bell", title: "Sounds", sub: "Send and receive sounds", onclick: () => this.pfsOpen("sounds") }),
+				this.pfsRow({ icon: "translate", title: "Translation", sub: "Language and auto-translate", onclick: () => this.pfsOpen("translate") }),
 				this.pfsRow({ icon: "users", title: "My bots", sub: "Create and manage bots", onclick: () => this.botsList() }),
 			),
 		];
