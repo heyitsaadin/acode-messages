@@ -455,7 +455,10 @@ export class TranslateMethods {
 		let from = "";
 		let did = false;
 		for (const p of parts) {
-			if (p.code) continue;
+			if (p.code) {
+				out.push(p.text);
+				continue;
+			}
 			if (!/\p{L}/u.test(p.text)) {
 				out.push(p.text);
 				continue;
