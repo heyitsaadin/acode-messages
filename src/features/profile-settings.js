@@ -41,6 +41,8 @@ export class ProfileSettingsMethods {
 			name: () => this.pfsName(),
 			appearance: () => this.pfsAppearance(),
 			sounds: () => this.pfsSounds(),
+			translate: () => this.pfsTranslate(),
+			translang: () => this.pfsTransLang(),
 			shop: () => this.shopPage(),
 			shopnew: () => this.shopCreate(),
 			shoptemplate: () => this.shopTemplate(),
