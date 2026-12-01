@@ -14,6 +14,7 @@ export class ChatMethods {
 		this.msgBuf = [];
 		this.clearCtx();
 		this.syncN = 0;
+		this.tlClear();
 		this.$emo.classList.remove("show");
 		this.recStop(false);
 		this.stopVoiceMsg();
