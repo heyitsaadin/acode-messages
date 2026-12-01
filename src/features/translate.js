@@ -333,48 +333,33 @@ export class TranslateMethods {
 		this.tlPaint(id);
 	}
 
-	// The block under a message: "Translating…", the translation, or an error with Retry. Null when there is nothing to show.
+	// What a message shows once it is translated: the translated text takes the place of the original. Null when it shows the original.
+	tlText(m) {
+		const e = this.tlState().map.get(String(m.id));
+		return e && e.state === "done" && !e.hidden ? e.text : null;
+	}
+
+	// Under a message while its translation is on the way, or when it failed (with Retry). Null otherwise.
 	tlBlock(m) {
 		const e = this.tlState().map.get(String(m.id));
-		if (!e || e.hidden) return null;
+		if (!e || e.hidden || e.state === "done") return null;
 		const el = this.el.bind(this);
 		if (e.state === "loading") return el("div", { class: "am-tr busy" }, this.ico("translate", 14), el("span", { text: `Translating to ${this.tlName(e.to)}…` }));
-		if (e.state === "error") {
-			return el(
-				"div",
-				{ class: "am-tr err" },
-				el("span", { text: e.msg }),
-				el("button", {
-					text: "Retry",
-					onclick: (ev) => {
-						ev.stopPropagation();
-						this.tlRun(m, true);
-					},
-				}),
-			);
-		}
-		const from = e.from && this.tlBase(e.from) !== this.tlBase(e.to) ? `Translated from ${this.tlName(e.from)}` : `Translated to ${this.tlName(e.to)}`;
 		return el(
 			"div",
-			{ class: "am-tr" },
-			el(
-				"div",
-				{ class: "am-tr-h" },
-				this.ico("translate", 14),
-				el("span", { text: from }),
-				el("button", {
-					text: "Hide",
-					onclick: (ev) => {
-						ev.stopPropagation();
-						this.tlHide(m);
-					},
-				}),
-			),
-			el("div", { class: "am-tr-b" }, this.richBlocks(e.text)),
+			{ class: "am-tr err" },
+			el("span", { text: e.msg }),
+			el("button", {
+				text: "Retry",
+				onclick: (ev) => {
+					ev.stopPropagation();
+					this.tlRun(m, true);
+				},
+			}),
 		);
 	}
 
-	// Redraws the translation block of one message that is on screen.
+	// Redraws one message that is on screen: the translation replaces its text, or the original comes back.
 	tlPaint(id) {
 		const L = this.$list;
 		const $r = L?.querySelector(`.am-row[data-id="${id}"]`);
