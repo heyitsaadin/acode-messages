@@ -254,6 +254,7 @@ export class MessageActionsMethods {
 		const $mb = $r.querySelector(".am-mb");
 		const $old = $mb.querySelector(".am-mc");
 		if ($old) $old.replaceWith(this.bubble($r._m, null, new Date($r._m.created_at), String($r._m.user_id) === String(this.me.id)));
+		this.tlAuto($r._m, true);
 	}
 
 	// Picks up edits and deletes made by other people: re-reads the recent window every few polls.
