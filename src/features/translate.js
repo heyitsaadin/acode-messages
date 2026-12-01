@@ -1,5 +1,5 @@
 // Translating messages.
-//   manual: long press a message -> Translate (shows the translation under the message, tap Hide to remove it)
+//   manual: long press a message -> Translate (the translation replaces the message text; long press -> Show Original brings the original back)
 //   auto:   Settings -> Translation -> Auto-translate (off by default), translates new messages from other people
 // The target language is the one picked in Settings -> Translation, or else the language Acode itself is set to.
 // Translation uses free online services (no key needed): Google first, then Lingva, then MyMemory if one fails.
