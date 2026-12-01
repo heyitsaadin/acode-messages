@@ -367,9 +367,7 @@ export class TranslateMethods {
 		const $mc = $r?.querySelector(".am-mb > .am-mc");
 		if (!m || !$mc) return;
 		const stick = L.scrollHeight - L.scrollTop - L.clientHeight < 160;
-		$mc.querySelector(":scope > .am-tr")?.remove();
-		const $t = this.tlBlock(m);
-		if ($t) $mc.append($t);
+		$mc.replaceWith(this.bubble(m, null, new Date(m.created_at), String(m.user_id) === String(this.me.id)));
 		if (stick) L.scrollTop = L.scrollHeight;
 	}
 
