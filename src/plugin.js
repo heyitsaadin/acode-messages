@@ -180,4 +180,5 @@ mixin(AcodeMessages, [
 	ReactionsMethods,
 	AccountsMethods,
 	BotsMethods,
+	TranslateMethods,
 ]);
