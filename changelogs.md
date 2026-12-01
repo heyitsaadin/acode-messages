@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.2
+
+- Translations now replace the message text in place, with no "Translated from…" header and no Hide button. To get the original back, long press the message and tap Show Original (then Show Translation to switch again).
+- Code blocks in a translated message stay where they were, untranslated.
+- Changing the translation language puts the original text back on every translated message.
+
 ## 1.17.1
 
 - Fixed translations showing without any styling: the "Translated from…" header and Hide button now look right, and the chosen language is ticked in Settings → Translation.
