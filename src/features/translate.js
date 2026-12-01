@@ -339,26 +339,6 @@ export class TranslateMethods {
 		return e && e.state === "done" && !e.hidden ? e.text : null;
 	}
 
-	// Under a message while its translation is on the way, or when it failed (with Retry). Null otherwise.
-	tlBlock(m) {
-		const e = this.tlState().map.get(String(m.id));
-		if (!e || e.hidden || e.state === "done") return null;
-		const el = this.el.bind(this);
-		if (e.state === "loading") return el("div", { class: "am-tr busy" }, this.ico("translate", 14), el("span", { text: `Translating to ${this.tlName(e.to)}…` }));
-		return el(
-			"div",
-			{ class: "am-tr err" },
-			el("span", { text: e.msg }),
-			el("button", {
-				text: "Retry",
-				onclick: (ev) => {
-					ev.stopPropagation();
-					this.tlRun(m, true);
-				},
-			}),
-		);
-	}
-
 	// Redraws one message that is on screen: the translation replaces its text, or the original comes back.
 	tlPaint(id) {
 		const L = this.$list;
