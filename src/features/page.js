@@ -171,7 +171,7 @@ export class PageMethods {
 				type: "page",
 				content: this.$root,
 				tabIcon: `icon ${ICON_CLASS}`,
-				stylesheets: [`\n${CSS}\n${DECORATION_CSS}`],
+				stylesheets: [`\n${CSS}\n${DECORATION_CSS}\n${TRANSLATE_CSS}`],
 				hideQuickTools: true,
 				persistInSession: false,
 				render: true,
