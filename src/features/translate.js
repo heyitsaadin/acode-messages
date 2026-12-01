@@ -439,7 +439,7 @@ export class TranslateMethods {
 
 	/* ---------- translation: the work ---------- */
 
-	// Text in, { text, from, same } out. Code blocks are left out (they stay in the message above). same = nothing to translate.
+	// Text in, { text, from, same } out. Code blocks are not translated, they are kept as they were. same = nothing to translate.
 	async tlTranslate(text, to) {
 		const T = this.tlState();
 		const key = `${to}\n${text}`;
