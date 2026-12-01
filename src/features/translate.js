@@ -378,10 +378,11 @@ export class TranslateMethods {
 		T.q.length = 0;
 	}
 
-	// The language or consent changed: drop every translation shown and, with auto on, redo the recent ones.
+	// The language or consent changed: put the original text back everywhere and, with auto on, redo the recent ones.
 	tlReset() {
+		const ids = [...this.tlState().map.keys()];
 		this.tlClear();
-		this.$list?.querySelectorAll(".am-tr").forEach((n) => n.remove());
+		ids.forEach((id) => this.tlPaint(id));
 		if (this.settings.trAuto === true && this.settings.trConsent === true) this.tlScan();
 	}
 
