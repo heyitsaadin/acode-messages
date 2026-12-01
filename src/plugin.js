@@ -156,6 +156,7 @@ mixin(AcodeMessages, [
 	AvatarDecorationMethods,
 	ChatMethods,
 	MentionsMethods,
+	MarkdownMethods,
 	MessageActionsMethods,
 	PhotosMethods,
 	VoiceMessagesMethods,
