@@ -20,6 +20,7 @@ import { EditProfileMethods } from "./features/edit-profile.js";
 import { AvatarDecorationMethods } from "./features/avatar-decoration.js";
 import { ChatMethods } from "./features/chat.js";
 import { MentionsMethods } from "./features/mentions.js";
+import { MarkdownMethods } from "./features/markdown.js";
 import { MessageActionsMethods } from "./features/message-actions.js";
 import { PhotosMethods } from "./features/photos.js";
 import { VoiceMessagesMethods } from "./features/voice-messages.js";
@@ -155,6 +156,7 @@ mixin(AcodeMessages, [
 	AvatarDecorationMethods,
 	ChatMethods,
 	MentionsMethods,
+	MarkdownMethods,
 	MessageActionsMethods,
 	PhotosMethods,
 	VoiceMessagesMethods,
