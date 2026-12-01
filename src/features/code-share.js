@@ -369,7 +369,7 @@ export class CodeShareMethods {
 
 	// Chat list / reply previews: a code block shows as a short label instead of raw backticks.
 	plainPreview(s) {
-		s = String(s || "");
+		s = this.stripMarkdown(String(s || ""));
 		if (!s.includes("```")) return s;
 		return s
 			.replace(/```[^\n`]*\n[\s\S]*?\n?```/g, "💻 Code")
