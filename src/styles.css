@@ -801,4 +801,15 @@ button.am-chip{border:0;color:inherit;font:inherit;font-size:13px}
 @media (prefers-reduced-motion:reduce){.am-dp-cover{animation:none}}
 .am-dp-pad{height:84px}
 .am-savepill .tx{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* markdown in messages (features/markdown.js) */
+.am-md-h{font-weight:700;line-height:1.25;margin:6px 0 2px}
+.am-md-h.h1{font-size:1.55em}
+.am-md-h.h2{font-size:1.32em}
+.am-md-h.h3{font-size:1.14em}
+.am-md-bq{margin:2px 0;padding-left:10px;border-left:4px solid rgba(127,127,127,.55)}
+.am-md-li{display:flex;align-items:flex-start;gap:8px;margin:1px 0}
+.am-md-li .mk{flex:none;min-width:1.1em;text-align:right;opacity:.85}
+.am-md-li .tx{flex:1;min-width:0}
+.am-md-c{padding:1px 5px;border-radius:5px;background:rgba(127,127,127,.24);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.am-md-a{color:#3d8bff;text-decoration:underline;cursor:pointer;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.am-typ .wv i{animation:none;opacity:.7}}
