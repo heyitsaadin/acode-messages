@@ -141,8 +141,6 @@ export class PhotosMethods {
 		if (kind === "file" && m.media_url) return el("div", { class: "am-mc" }, this.fileCard(m));
 		const $c = el("div", { class: "am-mc" }, this.richText(this.tlText(m) ?? String(m.content || "")));
 		if (m.edited_at || m.edited) $c.append(el("span", { class: "am-ed", text: "(edited)" }));
-		const $tr = this.tlBlock(m);
-		if ($tr) $c.append($tr);
 		return $c;
 	}
 }
