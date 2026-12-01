@@ -299,7 +299,6 @@ export class TranslateMethods {
 		const to = this.tlTarget();
 		const cur = { state: "loading", to, hidden: false, manual };
 		T.map.set(id, cur);
-		this.tlPaint(id);
 		let res = null;
 		let err = null;
 		try {
