@@ -3,6 +3,7 @@ import { ICON_URI } from "../icons.js";
 import { ls } from "../util.js";
 import CSS from "../styles.css";
 import DECORATION_CSS from "../avatar-decorations.css";
+import TRANSLATE_CSS from "../translate.css";
 
 export class LauncherMethods {
 	// Failures only, inline inside the chat UI. Nothing pops up for normal actions.
