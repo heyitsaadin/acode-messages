@@ -106,7 +106,7 @@ export class LauncherMethods {
 			acode.addIcon(ICON_CLASS, ICON_URI, { monochrome: true });
 		} catch {}
 		this.$style = document.createElement("style");
-		this.$style.textContent = `${CSS}\n${DECORATION_CSS}`;
+		this.$style.textContent = `${CSS}\n${DECORATION_CSS}${TRANSLATE_CSS}`;
 		document.head.append(this.$style);
 
 		// 1) Header button (needs the new acode.addHeaderButton from the Acode dev PR).
