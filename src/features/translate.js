@@ -267,7 +267,7 @@ export class TranslateMethods {
 	// A line in the long-press menu.
 	tlMenuItem(m, close) {
 		const e = this.tlState().map.get(String(m.id));
-		if (e && !e.hidden) return this.item("translate", e.state === "done" ? "Show Original" : "Hide Translation", close(() => this.tlHide(m)));
+		if (e && e.state === "done" && !e.hidden) return this.item("translate", "Show Original", close(() => this.tlHide(m)));
 		if (e && e.hidden && e.state === "done") return this.item("translate", "Show Translation", close(() => this.tlShow(m)));
 		return this.item("translate", "Translate", close(() => this.tlManual(m)), "", `To ${this.tlName(this.tlTarget())}`);
 	}
