@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.1
+
+- Fixed translations showing without any styling: the "Translated from…" header and Hide button now look right, and the chosen language is ticked in Settings → Translation.
+
 ## 1.17.0
 
 - New: translate messages. Long press a message and tap Translate to see it under the message in your language. Tap Hide to remove it (or Show Translation to bring it back).
