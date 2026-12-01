@@ -274,6 +274,7 @@ export class TranslateMethods {
 
 	tlManual(m) {
 		const e = this.tlState().map.get(String(m.id));
+		if (e && e.state === "loading") return;
 		if (e && e.state === "done" && e.to === this.tlTarget()) return this.tlShow(m);
 		this.tlAsk(() => this.tlRun(m, true));
 	}
