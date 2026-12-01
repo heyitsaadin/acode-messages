@@ -2,6 +2,7 @@ import { ID, HOME_MS, ICON_CLASS } from "../constants.js";
 import { ls } from "../util.js";
 import CSS from "../styles.css";
 import DECORATION_CSS from "../avatar-decorations.css";
+import TRANSLATE_CSS from "../translate.css";
 
 export class PageMethods {
 	/* ---------- page lifecycle ---------- */
