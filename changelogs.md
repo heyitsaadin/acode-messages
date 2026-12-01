@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.3
+
+- Translation is now just the text: no "Translating…" bar, no error block and no Retry button under messages. If a translation fails, a short message pops up instead.
+
 ## 1.17.2
 
 - Translations now replace the message text in place, with no "Translated from…" header and no Hide button. To get the original back, long press the message and tap Show Original (then Show Translation to switch again).
