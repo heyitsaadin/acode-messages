@@ -317,8 +317,9 @@ export class TranslateMethods {
 				}
 				return this.tlPaint(id);
 			}
-			cur.state = "error";
-			cur.msg = navigator.onLine === false ? "You're offline" : "Couldn't translate right now";
+			T.map.delete(id);
+			this.flash(navigator.onLine === false ? "You're offline" : "Couldn't translate right now");
+			return;
 		} else if (res.same) {
 			T.fails = 0;
 			T.map.delete(id);
