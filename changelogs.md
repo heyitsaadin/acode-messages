@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.17.0
+
+- New: translate messages. Long press a message and tap Translate to see it under the message in your language. Tap Hide to remove it (or Show Translation to bring it back).
+- Settings → Translation lets you pick the language to translate to (it follows your Acode language by default) and turn on Auto-translate, which is off by default and only translates other people's messages.
+- The first time you translate, you're asked to agree. Message text is sent to free online translation services (Google Translate, with Lingva and MyMemory as backups), which matters for end-to-end encrypted chats. You can turn this off again in Settings → Translation.
+- Translations are kept in memory only and are never saved, so decrypted messages stay off disk.
+- Code blocks, inline code, links and @mentions are left as they are.
+
 ## 1.15.2
 
 - Fixed the emoji panel: tapping the message box after picking an emoji now opens the keyboard on the first tap. Before, the first tap only closed the panel and you had to tap again to type.

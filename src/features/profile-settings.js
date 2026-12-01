@@ -1,8 +1,8 @@
 import { ls } from "../util.js";
 
 // Where "back" goes from each page. "profile" is the profile sheet the pill lives on.
-const UP = { main: "profile", shop: "profile", shopnew: "shop", shoptemplate: "shopnew", account: "main", accounts: "account", name: "account", appearance: "main", sounds: "main" };
-const TITLE = { main: "Settings", shop: "Shop", shopnew: "New decoration", shoptemplate: "Template", account: "Account", accounts: "Switch account", name: "Display name", appearance: "Appearance", sounds: "Sounds" };
+const UP = { main: "profile", shop: "profile", shopnew: "shop", shoptemplate: "shopnew", account: "main", accounts: "account", name: "account", appearance: "main", sounds: "main", translate: "main", translang: "translate" };
+const TITLE = { main: "Settings", shop: "Shop", shopnew: "New decoration", shoptemplate: "Template", account: "Account", accounts: "Switch account", name: "Display name", appearance: "Appearance", sounds: "Sounds", translate: "Translation", translang: "Translate to" };
 
 export class ProfileSettingsMethods {
 	/* ---------- Shop / Settings pill and the settings pages ---------- */
@@ -41,6 +41,8 @@ export class ProfileSettingsMethods {
 			name: () => this.pfsName(),
 			appearance: () => this.pfsAppearance(),
 			sounds: () => this.pfsSounds(),
+			translate: () => this.pfsTranslate(),
+			translang: () => this.pfsTransLang(),
 			shop: () => this.shopPage(),
 			shopnew: () => this.shopCreate(),
 			shoptemplate: () => this.shopTemplate(),
@@ -135,6 +137,7 @@ export class ProfileSettingsMethods {
 				this.pfsRow({ icon: "user", title: "Account", sub: "Display name, about me and sign-in", onclick: () => this.pfsOpen("account") }),
 				this.pfsRow({ icon: "palette", title: "Appearance", sub: "Who can see your profile", onclick: () => this.pfsOpen("appearance") }),
 				this.pfsRow({ icon: "bell", title: "Sounds", sub: "Send and receive sounds", onclick: () => this.pfsOpen("sounds") }),
+				this.pfsRow({ icon: "translate", title: "Translation", sub: "Language and auto-translate", onclick: () => this.pfsOpen("translate") }),
 				this.pfsRow({ icon: "users", title: "My bots", sub: "Create and manage bots", onclick: () => this.botsList() }),
 			),
 		];

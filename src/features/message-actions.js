@@ -87,6 +87,7 @@ export class MessageActionsMethods {
 			"div",
 			{ class: "am-mg" },
 			...[
+				kind === "text" && !m.locked && /\p{L}/u.test(String(m.content || "")) ? this.tlMenuItem(m, close) : null,
 				hasText ? this.item("copy", "Copy Text", close(() => this.copy(m.content))) : null,
 				!own ? this.item("at", "Mention", close(() => this.mention(m))) : null,
 				this.item("idcard", "Copy Message ID", close(() => this.copy(String(m.id)))),
@@ -249,9 +250,11 @@ export class MessageActionsMethods {
 		if (!$r?._m) return;
 		$r._m.content = content;
 		$r._m.edited_at = at;
+		this.tlForget(id);
 		const $mb = $r.querySelector(".am-mb");
 		const $old = $mb.querySelector(".am-mc");
 		if ($old) $old.replaceWith(this.bubble($r._m, null, new Date($r._m.created_at), String($r._m.user_id) === String(this.me.id)));
+		this.tlAuto($r._m, true);
 	}
 
 	// Picks up edits and deletes made by other people: re-reads the recent window every few polls.

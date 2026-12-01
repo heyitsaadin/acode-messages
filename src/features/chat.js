@@ -14,6 +14,7 @@ export class ChatMethods {
 		this.msgBuf = [];
 		this.clearCtx();
 		this.syncN = 0;
+		this.tlClear();
 		this.$emo.classList.remove("show");
 		this.recStop(false);
 		this.stopVoiceMsg();
@@ -55,6 +56,7 @@ export class ChatMethods {
 		this.closeSheet();
 		this.view = "home";
 		this.state.channel = null;
+		this.tlClear();
 		this.$root?.classList.remove("chat");
 		this.vPaint();
 		this.loadHome(true);
