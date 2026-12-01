@@ -250,6 +250,7 @@ export class MessageActionsMethods {
 		if (!$r?._m) return;
 		$r._m.content = content;
 		$r._m.edited_at = at;
+		this.tlForget(id);
 		const $mb = $r.querySelector(".am-mb");
 		const $old = $mb.querySelector(".am-mc");
 		if ($old) $old.replaceWith(this.bubble($r._m, null, new Date($r._m.created_at), String($r._m.user_id) === String(this.me.id)));
