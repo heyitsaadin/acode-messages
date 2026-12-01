@@ -292,6 +292,7 @@ export class MentionsMethods {
 			if (String(m.user_id) !== String(this.me.id)) heard = true;
 			this.msgBuf.push(m);
 			L.append(...this.rowNodes(m, animate));
+			this.tlAuto(m, animate); // does nothing unless auto-translate is on
 		}
 		if (heard && animate && !forceStick) this.playReceiveSound(); // forceStick is set for the opening load and for my own sends
 		if (this.msgBuf.length > MSG_CACHE) this.msgBuf = this.msgBuf.slice(-MSG_CACHE);
