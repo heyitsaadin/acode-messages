@@ -56,6 +56,7 @@ export class ChatMethods {
 		this.closeSheet();
 		this.view = "home";
 		this.state.channel = null;
+		this.tlClear();
 		this.$root?.classList.remove("chat");
 		this.vPaint();
 		this.loadHome(true);
