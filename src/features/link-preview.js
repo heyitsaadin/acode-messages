@@ -56,6 +56,72 @@ export class LinkPreviewMethods {
 		return p;
 	}
 
+	/* ---------- preview popup while typing ---------- */
+
+	// Called from the message box's input event (and after a send). Shows a card above the box for the first link in the text.
+	composerPreview() {
+		clearTimeout(this.cpT);
+		const v = this.$ta?.value || "";
+		if (!this.$cp || this.editing || v.startsWith("/")) return this.cpHide();
+		const url = this.previewUrls(v)[0];
+		if (!url) {
+			this.cpDismissed = null; // the link is gone: a link typed later may show again
+			return this.cpHide();
+		}
+		if (url === this.cpDismissed) return this.cpHide();
+		if (url === this.cpUrl) return this.cpPlace(); // same link already showing or loading
+		this.cpHide();
+		this.cpT = setTimeout(() => this.cpShow(url), 500); // wait until typing pauses
+	}
+
+	cpShow(url) {
+		const seq = (this.cpSeq = (this.cpSeq || 0) + 1);
+		this.cpUrl = url;
+		this.linkPreviewLoad(url).then(
+			(pv) => {
+				if (seq !== this.cpSeq || !pv || !this.$cp?.isConnected) return;
+				const $box = this.el("div", { class: "am-lp" });
+				this.linkFill($box, url, pv);
+				const $x = this.el("button", {
+					class: "am-cpx",
+					text: "✕",
+					onclick: (e) => {
+						e.stopPropagation();
+						this.cpDismissed = url;
+						this.cpHide();
+					},
+				});
+				// keep the keyboard open while tapping the close button
+				$x.onmousedown = $x.onpointerdown = (e) => e.preventDefault();
+				this.put(this.$cp, $box, $x);
+				this.$cp.classList.add("show");
+				this.cpPlace();
+			},
+			() => {
+				if (seq === this.cpSeq) this.cpUrl = null; // failed: try again on the next keystroke
+			},
+		);
+	}
+
+	cpHide() {
+		clearTimeout(this.cpT);
+		this.cpSeq = (this.cpSeq || 0) + 1; // a card still loading is dropped
+		this.cpUrl = null;
+		if (this.$cp?.classList.contains("show")) {
+			this.$cp.classList.remove("show");
+			this.$cp.replaceChildren();
+		}
+	}
+
+	// Floats over the messages with its bottom edge just above the input box (which grows with long messages).
+	cpPlace() {
+		const $c = this.$cp;
+		const $b = this.$bar;
+		const host = $c?.offsetParent;
+		if (!$c || !$b || !host) return;
+		$c.style.bottom = `${Math.max(0, host.clientHeight - $b.offsetTop) + 4}px`;
+	}
+
 	linkCard(url) {
 		const $box = this.el("div", { class: "am-lp" });
 		$box.style.display = "none";
