@@ -514,6 +514,9 @@ textarea.am-inp{resize:none;height:96px;line-height:1.35}
 /* roles */
 .am-btn:disabled{opacity:.35}
 .am-pill textarea:disabled{opacity:.6}
+/* read-only channel (you can't send there): no message box at all, and the list runs to the bottom edge */
+.am-chat.ro .am-bar,.am-chat.ro .am-pend,.am-chat.ro .am-ctx,.am-chat.ro .am-sug,.am-chat.ro .am-cp,.am-chat.ro .am-emo{display:none!important}
+.am-chat.ro .am-list{margin-bottom:0;padding-bottom:14px}
 /* photos, voice messages, voice chat */
 .am-pill .am-mic{overflow:hidden;transition:width .2s cubic-bezier(.3,.8,.3,1),opacity .18s}
 .am-pill .am-mic.off{width:0;opacity:0;pointer-events:none}
