@@ -83,7 +83,7 @@ export class PageMethods {
 			if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
 				this.send();
-				setTimeout(() => this.composerPreview(), 0);
+				this.cpHide();
 			}
 		});
 		this.bindRows();
