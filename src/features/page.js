@@ -77,6 +77,7 @@ export class PageMethods {
 			if (e.key && e.key.startsWith("Arrow")) this.suggest();
 		});
 		this.$ta.addEventListener("click", () => this.suggest());
+		this.$ta.addEventListener("focus", () => this.botCmds()); // have the bot commands ready before "/" is typed
 		this.$ta.addEventListener("keydown", (e) => {
 			if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
 				e.preventDefault();
