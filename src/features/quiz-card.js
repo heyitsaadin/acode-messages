@@ -139,4 +139,59 @@ export class QuizCardMethods {
 		$c.dataset.d = diff;
 		return $c;
 	}
+
+	// The daily coding challenge: title, prompt, code block, an answer box and a Hint button.
+	// Free text answers, so it stays open for retries; the bot says whether a try was right.
+	challengeCard(m, parts, ci) {
+		const el = this.el.bind(this);
+		this.quizStyle();
+		const head = parts[ci].split("  ·  ").slice(1); // title, points, first-solve bonus
+		const fi = parts.findIndex((p, i) => i > ci && p.startsWith("Reply with /answer"));
+		const body = parts.slice(ci + 1, fi < 0 ? undefined : fi);
+		const cs = body.findIndex((p) => p.startsWith("    "));
+		const prompt = (cs < 0 ? body : body.slice(0, cs)).join("\n\n");
+		const code = cs < 0 ? "" : body.slice(cs).map((p) => p.split("\n").map((l) => l.replace(/^ {4}/, "")).join("\n")).join("\n\n");
+		const recap = parts.slice(0, ci).join("\n\n");
+
+		const $in = el("input", { class: "am-qi", placeholder: "Your answer" });
+		$in.type = "text";
+		$in.autocomplete = "off";
+		$in.autocapitalize = "off";
+		$in.spellcheck = false;
+		// the message list listens for long press and double tap: typing in the box must not trigger those
+		for (const t of ["touchstart", "touchend"]) $in.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+		const $send = el("button", { class: "am-qsub", text: "Send" });
+		const $hint = el("button", { class: "am-qhint", text: "Hint" });
+		const submit = async () => {
+			const v = $in.value.trim();
+			if (!v || $send.disabled) return;
+			$send.disabled = true;
+			if (await this.quizSend(`/answer ${v}`)) $in.value = "";
+			$send.disabled = false;
+		};
+		$send.onclick = submit;
+		$in.onkeydown = (e) => {
+			if (e.key === "Enter") {
+				e.preventDefault();
+				submit();
+			}
+		};
+		$hint.onclick = async () => {
+			$hint.disabled = true;
+			if (!(await this.quizSend("/hint"))) $hint.disabled = false;
+		};
+
+		const $card = el(
+			"div",
+			{ class: "am-q" },
+			el("div", { class: "am-qh", text: ["Challenge", ...head.slice(1)].join("  ·  ") }),
+			el("div", { class: "am-qq", text: head[0] || "Coding challenge" }),
+			prompt ? el("div", { class: "am-qp" }, this.richText(prompt)) : null,
+			code ? el("pre", { class: "am-qc", text: code }) : null,
+			el("div", { class: "am-qr" }, $in, $send),
+			el("div", { class: "am-qf" }, $hint, el("span", { class: "am-qt", text: "Open until the next challenge" })),
+		);
+		$card.dataset.d = "challenge";
+		return el("div", { class: "am-mc" }, recap ? el("div", { class: "am-qrec", text: recap }) : null, $card);
+	}
 }
