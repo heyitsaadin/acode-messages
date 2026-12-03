@@ -108,7 +108,7 @@ export class QuizCardMethods {
 			el("div", { class: "am-qf" }, $hint, $time, $submit),
 		);
 		$c.dataset.d = diff;
-		return $c;
+		return el("div", { class: "am-mc" }, recap ? el("div", { class: "am-qrec", text: recap }) : null, $c);
 	}
 
 	// The daily coding challenge: title, prompt, code block, an answer box and a Hint button.
