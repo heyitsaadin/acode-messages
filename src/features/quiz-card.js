@@ -1,41 +1,8 @@
 const QUIZ_SECONDS = 90; // keep in step with TRIVIA_SECONDS on the server
 
-const QUIZ_CSS = `
-.am-q{max-width:420px;border-left:3px solid var(--qd,#8a8f98);background:rgba(255,255,255,.04);border-radius:8px;padding:10px 12px}
-.am-q[data-d=easy]{--qd:#3ba55d}
-.am-q[data-d=medium]{--qd:#faa61a}
-.am-q[data-d=hard]{--qd:#ed4245}
-.am-qh{font-size:12px;opacity:.65;letter-spacing:.3px;margin-bottom:6px}
-.am-qq{font-size:15px;font-weight:600;line-height:1.4;margin-bottom:10px}
-.am-qos{display:flex;flex-direction:column;gap:6px}
-.am-qo{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;font:inherit}
-.am-qo b{width:22px;height:22px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:rgba(255,255,255,.1)}
-.am-qo.on{border-color:#5865f2;background:rgba(88,101,242,.2)}
-.am-qo.on b{background:#5865f2;color:#fff}
-.am-qo:disabled{opacity:.55}
-.am-qf{display:flex;align-items:center;gap:8px;margin-top:10px}
-.am-qt{font-size:12px;opacity:.65;margin-left:auto}
-.am-qhint,.am-qsub{border:0;border-radius:6px;padding:8px 14px;font:inherit;font-size:13px;color:inherit;background:rgba(255,255,255,.1)}
-.am-qsub{background:#5865f2;color:#fff}
-.am-qsub:disabled,.am-qhint:disabled{opacity:.4}
-.am-q[data-d=challenge]{--qd:#5865f2}
-.am-qp{font-size:14px;line-height:1.45;margin-bottom:10px}
-.am-qc{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.28);font:12.5px/1.45 monospace;overflow-x:auto;white-space:pre}
-.am-qr{display:flex;gap:8px}
-.am-qi{flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.2);color:inherit;font:inherit}
-.am-qrec{font-size:12px;opacity:.65;white-space:pre-line;margin-bottom:8px}
-`;
-
+// The card styles live in styles.css (the chat sits in a shadow root, so a style tag added to the page would not reach it).
 export class QuizCardMethods {
 	/* ---------- quiz bot: tap an option, then Submit ---------- */
-
-	quizStyle() {
-		if (document.getElementById("am-quiz-css")) return;
-		const s = document.createElement("style");
-		s.id = "am-quiz-css";
-		s.textContent = QUIZ_CSS;
-		document.head.append(s);
-	}
 
 	// Posts a plain message as me (the bot reads /answer and /hint from the text), without touching the message box.
 	async quizSend(text) {
@@ -53,8 +20,8 @@ export class QuizCardMethods {
 		}
 	}
 
-	// Turns a trivia message from the quiz bot into a card with tappable options. Anything else returns null
-	// and is drawn as normal text.
+	// Turns a message from the quiz bot into a card: trivia gets tappable options, the daily challenge an answer box.
+	// Anything else returns null and is drawn as normal text.
 	quizCard(m) {
 		if ((m.kind && m.kind !== "text") || m.locked) return null;
 		const parts = String(m.content || "").split("\n\n");
@@ -67,7 +34,6 @@ export class QuizCardMethods {
 		const diff = (head[1] || "").toLowerCase();
 		const exp = new Date(m.created_at).getTime() + QUIZ_SECONDS * 1000;
 		const el = this.el.bind(this);
-		this.quizStyle();
 
 		let picked = -1;
 		let locked = false;
@@ -144,7 +110,6 @@ export class QuizCardMethods {
 	// Free text answers, so it stays open for retries; the bot says whether a try was right.
 	challengeCard(m, parts, ci) {
 		const el = this.el.bind(this);
-		this.quizStyle();
 		const head = parts[ci].split("  ·  ").slice(1); // title, points, first-solve bonus
 		const fi = parts.findIndex((p, i) => i > ci && p.startsWith("Reply with /answer"));
 		const body = parts.slice(ci + 1, fi < 0 ? undefined : fi);
