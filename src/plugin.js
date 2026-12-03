@@ -108,6 +108,12 @@ export class AcodeMessages {
 					info: "Play a soft sound when someone else's message arrives in the chat you have open.",
 					checkbox: this.settings.receiveSound !== false,
 				},
+				{
+					key: "dmLinkPreviews",
+					text: "Link previews in DMs",
+					info: "Show a preview card under links in direct messages. The link is sent to the server to load the preview, so turn this off if you want DMs to stay fully private.",
+					checkbox: this.settings.dmLinkPreviews !== false,
+				},
 			],
 			cb: (key, value) => {
 				if (key === "editProfile") {
