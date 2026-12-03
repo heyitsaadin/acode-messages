@@ -414,7 +414,7 @@
 .am-sheet.open{transform:none;visibility:visible;pointer-events:auto;transition-delay:0s}
 .am-sheet.swap>*{animation:am-fade .18s ease both}
 @media (prefers-reduced-motion:reduce){.am-home,.am-chat,.am-scrim,.am-sheet,.am-send,.am-srv,.am-srv::before,.am-pill{transition:none!important}.am-root,.am-ph,.am-plist>*,.am-intro,.am-row .am-bub,.am-sheet>*{animation:none!important}}
-.am-sheet.tall{height:92%;max-height:92%;padding:0 0 14px;transform-origin:50% 100%;transition:transform .38s cubic-bezier(.4,0,.2,1)}
+.am-sheet.tall{height:92%;max-height:92%;padding:0 0 14px;transform-origin:50% 100%;transition:transform .38s cubic-bezier(.4,0,.2,1),visibility 0s .38s}
 /* opening the profile: glide up with a soft scale, then the content settles in one piece at a time */
 .am-sheet.tall.enter.open{animation:am-sheet-in .62s cubic-bezier(.16,1,.3,1) backwards}
 @keyframes am-sheet-in{from{transform:translateY(100%) scale(.96)}to{transform:none}}
