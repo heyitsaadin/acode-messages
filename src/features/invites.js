@@ -41,9 +41,10 @@ export class InvitesMethods {
 	richText(text) {
 		const codes = text.includes("/invite/") ? this.inviteCodesIn(text) : [];
 		const body = this.richBlocks(text);
-		if (!codes.length) return body;
+		const cards = [...codes.slice(0, INVITE_CARDS).map((c) => this.inviteCard(c)), ...this.linkPreviews(text)];
+		if (!cards.length) return body;
 		const f = document.createDocumentFragment();
-		f.append(body, ...codes.slice(0, INVITE_CARDS).map((c) => this.inviteCard(c)));
+		f.append(body, ...cards);
 		return f;
 	}
 
