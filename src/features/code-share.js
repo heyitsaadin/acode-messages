@@ -109,12 +109,32 @@ export class CodeShareMethods {
 			return true;
 		};
 		const keep = (e) => e.preventDefault(); // keep the keyboard open while tapping
-		const cmd = /^\/([a-z]*)$/i.exec(before);
-		if (cmd && "share".startsWith(cmd[1].toLowerCase())) {
-			const $r = this.el("div", { class: "am-sg", onclick: () => this.pickShareCommand() }, this.ico("file", 22), this.el("b", { text: "/share" }), this.el("small", { text: "Send a file from your tabs" }));
-			$r.onmousedown = keep;
-			$r.onpointerdown = keep;
-			return show(this.el("div", { class: "am-sug-h", text: "Command" }), $r);
+		const cmd = /^\/([a-z0-9_-]*)$/i.exec(before);
+		if (cmd) {
+			const q = cmd[1].toLowerCase();
+			const rows = [];
+			if ("share".startsWith(q)) {
+				const $r = this.el("div", { class: "am-sg", onclick: () => this.pickShareCommand() }, this.ico("file", 22), this.el("b", { text: "/share" }), this.el("small", { text: "Send a file from your tabs" }));
+				$r.onmousedown = keep;
+				$r.onpointerdown = keep;
+				rows.push(this.el("div", { class: "am-sug-h", text: "Command" }), $r);
+			}
+			// Bots in this channel: only the commands they would really answer to here.
+			for (const b of this.botCmds()) {
+				const list = (b.commands || []).filter((c) => String(c.cmd).toLowerCase().startsWith(q));
+				if (!list.length) continue;
+				rows.push(this.el("div", { class: "am-sug-h", text: `${b.name} · bot` }));
+				for (const c of list) {
+					const full = `/${c.cmd}`;
+					const $n = this.el("b", {}, ...(q ? [this.el("em", { text: full.slice(0, q.length + 1) }), full.slice(q.length + 1)] : [full]));
+					const $r = this.el("div", { class: "am-sg", onclick: () => this.pickBotCommand(c) }, this.avatar({ name: b.name, avatar_url: b.avatar_url }, 26), $n, this.el("small", { text: c.desc || "" }));
+					$r.onmousedown = keep;
+					$r.onpointerdown = keep;
+					rows.push($r);
+				}
+			}
+			if (rows.length) return show(...rows);
+			return false;
 		}
 		const arg = /^\/share\s+([^\n]*)$/i.exec(before);
 		if (!arg) return false;
