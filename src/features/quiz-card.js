@@ -101,7 +101,7 @@ export class QuizCardMethods {
 
 		const $c = el(
 			"div",
-			{ class: "am-mc am-q" },
+			{ class: "am-q" },
 			el("div", { class: "am-qh", text: head.join("  ·  ") }),
 			el("div", { class: "am-qq" }, this.richText(parts[1])),
 			el("div", { class: "am-qos" }, ...$opts),
