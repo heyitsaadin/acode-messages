@@ -24,10 +24,15 @@ export class QuizCardMethods {
 	// Anything else returns null and is drawn as normal text.
 	quizCard(m) {
 		if ((m.kind && m.kind !== "text") || m.locked) return null;
-		const parts = String(m.content || "").split("\n\n");
-		const ci = parts.findIndex((p) => p.startsWith("CHALLENGE  ·  "));
-		if (ci >= 0) return this.challengeCard(m, parts, ci);
-		if (parts.length < 4 || !parts[0].startsWith("TRIVIA  ·  ")) return null;
+		const all = String(m.content || "").split("\n\n");
+		const ci = all.findIndex((p) => p.startsWith("CHALLENGE  ·  "));
+		if (ci >= 0) return this.challengeCard(m, all, ci);
+		// a new question can start with the result of the last one ("TIME'S UP ..."): shown as a small note above the card
+		const ti = all.findIndex((p) => p.startsWith("TRIVIA  ·  "));
+		if (ti < 0) return null;
+		const recap = all.slice(0, ti).join("\n\n");
+		const parts = all.slice(ti);
+		if (parts.length < 4) return null;
 		const opts = parts[2].split("\n").map((l) => /^([A-D]) {3}(.+)$/.exec(l));
 		if (opts.length < 2 || opts.some((o) => !o)) return null;
 		const head = parts[0].split("  ·  ").slice(1); // category, difficulty, points
@@ -96,14 +101,14 @@ export class QuizCardMethods {
 
 		const $c = el(
 			"div",
-			{ class: "am-mc am-q" },
+			{ class: "am-q" },
 			el("div", { class: "am-qh", text: head.join("  ·  ") }),
 			el("div", { class: "am-qq" }, this.richText(parts[1])),
 			el("div", { class: "am-qos" }, ...$opts),
 			el("div", { class: "am-qf" }, $hint, $time, $submit),
 		);
 		$c.dataset.d = diff;
-		return $c;
+		return el("div", { class: "am-mc" }, recap ? el("div", { class: "am-qrec", text: recap }) : null, $c);
 	}
 
 	// The daily coding challenge: title, prompt, code block, an answer box and a Hint button.
