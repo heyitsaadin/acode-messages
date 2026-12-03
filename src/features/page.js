@@ -72,6 +72,7 @@ export class PageMethods {
 			this.syncFab();
 			this.suggest();
 			this.typingPing();
+			this.composerPreview();
 		});
 		this.$ta.addEventListener("keyup", (e) => {
 			if (e.key && e.key.startsWith("Arrow")) this.suggest();
