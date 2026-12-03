@@ -845,6 +845,20 @@ button.am-chip{border:0;color:inherit;font:inherit;font-size:13px}
 .am-qsub:disabled,.am-qhint:disabled{opacity:.4}
 .am-qc{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.28);font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre;-webkit-user-select:text;user-select:text}
 .am-qr{display:flex;gap:8px}
+/* code in a quiz card: highlighted block with a small copy icon button in the top right corner */
+.am-qcw{position:relative;margin:0 0 12px}
+.am-qcw .am-qc{margin:0;padding:10px 46px 10px 12px;max-height:320px;overflow:auto}
+.am-qc code{font:inherit;white-space:pre}
+.am-qcp{position:absolute;top:6px;right:6px;width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:9px;background:rgba(127,127,127,.24);color:inherit;opacity:.85}
+.am-qcp:active{background:rgba(127,127,127,.42)}
+.am-qcp.ok{color:#3ba55d;opacity:1}
+.am-qc code .hl-c{color:#7f8a99;font-style:italic}
+.am-qc code .hl-s{color:#58a55c}
+.am-qc code .hl-n,.am-qc code .hl-m{color:#d08a35}
+.am-qc code .hl-k{color:#c678dd}
+.am-qc code .hl-f{color:#4a8fe0}
+.am-qc code .hl-t{color:#2fa3a3}
+.am-qc code .hl-p{color:#d9686c}
 .am-qi{flex:1;min-width:0;height:44px;padding:0 14px;border:1px solid rgba(127,127,127,.3);border-radius:12px;outline:0;background:rgba(0,0,0,.18);color:inherit;font:inherit;font-size:15px;-webkit-user-select:text;user-select:text}
 .am-qrec{font-size:13px;line-height:1.4;opacity:.65;white-space:pre-line;margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){.am-typ .wv i{animation:none;opacity:.7}}
