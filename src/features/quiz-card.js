@@ -18,6 +18,12 @@ const QUIZ_CSS = `
 .am-qhint,.am-qsub{border:0;border-radius:6px;padding:8px 14px;font:inherit;font-size:13px;color:inherit;background:rgba(255,255,255,.1)}
 .am-qsub{background:#5865f2;color:#fff}
 .am-qsub:disabled,.am-qhint:disabled{opacity:.4}
+.am-q[data-d=challenge]{--qd:#5865f2}
+.am-qp{font-size:14px;line-height:1.45;margin-bottom:10px}
+.am-qc{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.28);font:12.5px/1.45 monospace;overflow-x:auto;white-space:pre}
+.am-qr{display:flex;gap:8px}
+.am-qi{flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.2);color:inherit;font:inherit}
+.am-qrec{font-size:12px;opacity:.65;white-space:pre-line;margin-bottom:8px}
 `;
 
 export class QuizCardMethods {
