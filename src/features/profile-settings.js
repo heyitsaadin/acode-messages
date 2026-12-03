@@ -136,7 +136,7 @@ export class ProfileSettingsMethods {
 			this.pfsGroup(
 				this.pfsRow({ icon: "user", title: "Account", sub: "Display name, about me and sign-in", onclick: () => this.pfsOpen("account") }),
 				this.pfsRow({ icon: "palette", title: "Appearance", sub: "Who can see your profile", onclick: () => this.pfsOpen("appearance") }),
-				this.pfsRow({ icon: "bell", title: "Sounds", sub: "Send and receive sounds", onclick: () => this.pfsOpen("sounds") }),
+				this.pfsRow({ icon: "bell", title: "Sounds", sub: "Sound styles, volume and previews", onclick: () => this.pfsOpen("sounds") }),
 				this.pfsRow({ icon: "translate", title: "Translation", sub: "Language and auto-translate", onclick: () => this.pfsOpen("translate") }),
 				this.pfsRow({ icon: "users", title: "My bots", sub: "Create and manage bots", onclick: () => this.botsList() }),
 			),
@@ -242,19 +242,71 @@ export class ProfileSettingsMethods {
 		return [$box];
 	}
 
+	// Settings → Sounds: the two switches, a style for each sound (with a play button to hear it) and the volume.
 	pfsSounds() {
+		const el = this.el.bind(this);
 		const s = this.settings;
+		const save = () => this.appSettings.update();
+
+		// Soft / Classic for one sound. Tapping a row picks it (and plays it); the round play button only plays it.
+		const picker = (kind) => {
+			const key = kind === "send" ? "sendSoundStyle" : "receiveSoundStyle";
+			const rows = {};
+			const paint = () => {
+				const cur = this.soundStyle(kind);
+				for (const id in rows) rows[id].classList.toggle("on", id === cur);
+			};
+			for (const [id, st] of Object.entries(this.soundStyles())) {
+				const $play = el("button", { class: "am-btn am-sp-play", "aria-label": `Play ${st.name}` }, this.ico("play", 18));
+				$play.onclick = (e) => {
+					e.stopPropagation();
+					this.previewSound(kind, id);
+				};
+				rows[id] = el(
+					"div",
+					{
+						class: "am-sr tap am-sp",
+						onclick: () => {
+							s[key] = id;
+							save();
+							paint();
+							this.previewSound(kind, id);
+						},
+					},
+					el("span", { class: "am-sp-rd" }),
+					el("div", { class: "tx" }, el("b", { text: st.name }), el("small", { text: st.sub })),
+					$play,
+				);
+			}
+			paint();
+			return this.pfsGroup(...Object.values(rows));
+		};
+
+		// Volume: 10% – 200%, 100% is the normal level. Letting go plays the send sound so you can judge it.
+		const $pct = el("span", { class: "vl", text: `${Math.round(this.soundVol() * 100)}%` });
+		const $range = el("input", { type: "range", min: "0.1", max: "2", step: "0.1" });
+		$range.value = String(this.soundVol());
+		$range.addEventListener("input", () => {
+			s.soundVolume = Number($range.value);
+			$pct.textContent = `${Math.round(Number($range.value) * 100)}%`;
+		});
+		$range.addEventListener("change", () => {
+			save();
+			this.previewSound("send", this.soundStyle("send"));
+		});
+		const volume = el("div", { class: "am-sr am-sp-vol" }, el("div", { class: "tx" }, el("b", { text: "Volume" }), $range), $pct);
+
 		return [
 			this.pfsLabel("Chat sounds"),
 			this.pfsGroup(
 				this.pfsSwitch("Send sound", "Play a short sound when a message is sent.", s.sendSound !== false, (on) => {
 					s.sendSound = on;
-					this.appSettings.update();
+					save();
 					if (on) this.playSendSound();
 				}),
 				this.pfsSwitch("Receive sound", "Play a soft sound when someone else's message arrives in the chat you have open.", s.receiveSound !== false, (on) => {
 					s.receiveSound = on;
-					this.appSettings.update();
+					save();
 					if (on) {
 						this.rxAt = 0;
 						this.primeSound();
@@ -262,6 +314,13 @@ export class ProfileSettingsMethods {
 					}
 				}),
 			),
+			this.pfsLabel("Send sound"),
+			picker("send"),
+			this.pfsLabel("Receive sound"),
+			picker("receive"),
+			this.pfsLabel("Volume"),
+			this.pfsGroup(volume),
+			this.pfsNote("Tap a sound to choose it and hear it, or tap the play button to just listen. Soft is the default; Classic is the original pair of sounds."),
 		];
 	}
 }
