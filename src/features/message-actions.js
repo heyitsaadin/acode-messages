@@ -95,7 +95,7 @@ export class MessageActionsMethods {
 		);
 		const react = !this.rxOff; // an older server has no reactions: the menu is the same as before
 		const hint = own ? "Double tap your message to edit" : react ? "Double tap a message to ❤️" : `${m.name} · ${this.shortTime(new Date(m.created_at))}`;
-		const nodes = [react ? this.rxQuick(m, close) : null, this.el("div", { class: "am-mhint", text: hint }), g1, g2].filter(Boolean);
+		const nodes = [react ? this.rxQuick(m, close) : null, this.el("div", { class: "am-mhint", text: hint }), g1.childElementCount ? g1 : null, g2].filter(Boolean);
 		if (own) nodes.push(this.el("div", { class: "am-mg" }, this.item("trash", "Delete Message", close(() => this.askDelete(m)), "danger")));
 		this.sheet("", ...nodes);
 		// the row stays highlighted until the sheet closes
