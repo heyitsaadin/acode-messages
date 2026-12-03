@@ -3,7 +3,10 @@
 // Direct messages are end-to-end encrypted, so their links are never sent to the server: no card there.
 
 const URL_RE = /https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]]/gi;
-const LINK_CARDS = 1; // cards under one message
+// Links typed without https://: "www.site.com", or "site.com" / "site.com/page" when it ends in a well-known domain ending.
+// Not preceded by a letter, @ (emails), / or . (so nothing inside an https:// link matches twice). File names like index.js never match.
+const BARE_RE = /(?<![\w@/.:-])(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|dev|app|co|me|ly|be|gg|tv|ai|xyz|info|edu|gov|in|pk|uk|de|fr|us|ca|au|ru|jp|cn|to|sh|fm|so))(?::\d+)?(?:[/?#][^\s<>]*[^\s<>.,;:!?'")\]])?(?![\w@-])/gi;
+const LINK_CARDS = 3; // cards under one message
 const LINK_MS = 10 * 60 * 1000; // how long a loaded preview is reused before the server is asked again
 
 export class LinkPreviewMethods {
