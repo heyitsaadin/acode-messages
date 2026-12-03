@@ -19,16 +19,19 @@ export class LinkPreviewMethods {
 		// DMs are end-to-end encrypted: a preview sends the link to the server, so it can be switched off in the plugin settings
 		if (ch.kind === "dm" && this.settings.dmLinkPreviews === false) return [];
 		const plain = String(text || "").replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
-		if (!plain.includes("http")) return [];
 		let host = "";
 		try {
 			host = new URL(this.base).host.toLowerCase();
 		} catch {}
+		const found = [];
+		for (const m of plain.matchAll(URL_RE)) found.push([m.index, m[0]]);
+		for (const m of plain.matchAll(BARE_RE)) found.push([m.index, `https://${m[0]}`]);
+		found.sort((a, b) => a[0] - b[0]);
 		const out = [];
-		for (const m of plain.matchAll(URL_RE)) {
+		for (const [, link] of found) {
 			let u;
 			try {
-				u = new URL(m[0]);
+				u = new URL(link);
 			} catch {
 				continue;
 			}
