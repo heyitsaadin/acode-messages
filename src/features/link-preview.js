@@ -1,0 +1,107 @@
+// Link previews: a web link in a message gets a card under it (picture, title, short text, site name), like Telegram.
+// The server fetches the page (GET /api/unfurl), so the other site never sees the reader's address.
+// Direct messages are end-to-end encrypted, so their links are never sent to the server: no card there.
+
+const URL_RE = /https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]]/gi;
+const LINK_CARDS = 1; // cards under one message
+const LINK_MS = 10 * 60 * 1000; // how long a loaded preview is reused before the server is asked again
+
+export class LinkPreviewMethods {
+	/* ---------- link previews ---------- */
+
+	// The web links worth a card in this text: not inside code blocks, not invite links to this server (those get a Join card).
+	previewUrls(text) {
+		const ch = this.state.channel;
+		if (!ch || ch.kind === "dm") return [];
+		const plain = String(text || "").replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
+		if (!plain.includes("http")) return [];
+		let host = "";
+		try {
+			host = new URL(this.base).host.toLowerCase();
+		} catch {}
+		const out = [];
+		for (const m of plain.matchAll(URL_RE)) {
+			let u;
+			try {
+				u = new URL(m[0]);
+			} catch {
+				continue;
+			}
+			if (u.host.toLowerCase() === host && /^\/invite\//i.test(u.pathname)) continue;
+			if (!out.includes(u.href)) out.push(u.href);
+			if (out.length >= LINK_CARDS) break;
+		}
+		return out;
+	}
+
+	// A card for each link in the text. Each starts empty and fills in when the server answers; with nothing to show it stays out of the way.
+	linkPreviews(text) {
+		return this.previewUrls(text).map((u) => this.linkCard(u));
+	}
+
+	linkPreviewLoad(url) {
+		const cache = (this.lpCache = this.lpCache || new Map());
+		const hit = cache.get(url);
+		if (hit && Date.now() - hit.at < LINK_MS) return hit.p;
+		const p = this.api(`unfurl?url=${encodeURIComponent(url)}`).then((r) => r?.preview || null);
+		const rec = { at: Date.now(), p };
+		cache.set(url, rec);
+		// A network hiccup is retried the next time the message is drawn; "no preview for this page" is remembered.
+		p.catch(() => {
+			if (cache.get(url) === rec) cache.delete(url);
+		});
+		if (cache.size > 200) cache.delete(cache.keys().next().value);
+		return p;
+	}
+
+	linkCard(url) {
+		const $box = this.el("div", { class: "am-lp" });
+		$box.style.display = "none";
+		const settle = () => {
+			// The card grows once it has loaded; keep the chat pinned to the bottom if it was there.
+			const L = this.$list;
+			if (L && L.scrollHeight - L.scrollTop - L.clientHeight < 600) L.scrollTop = L.scrollHeight;
+		};
+		this.linkPreviewLoad(url).then(
+			(pv) => {
+				if (!pv || !$box.isConnected) return;
+				this.linkFill($box, url, pv);
+				settle();
+			},
+			() => {
+				/* an older server, a slow page or no network: just the link, no card */
+			},
+		);
+		return $box;
+	}
+
+	linkFill($box, url, pv) {
+		const el = this.el.bind(this);
+		const $card = el("div", { class: "am-lpc" });
+		if (pv.image) {
+			const $i = el("img", { class: "am-lpi" });
+			$i.referrerPolicy = "no-referrer";
+			$i.loading = "lazy";
+			$i.alt = "";
+			$i.onerror = () => $i.remove(); // a picture that won't load: the text part still works
+			$i.onload = () => {
+				const L = this.$list;
+				if (L && L.scrollHeight - L.scrollTop - L.clientHeight < 600) L.scrollTop = L.scrollHeight;
+			};
+			$i.src = pv.image;
+			$card.append($i);
+		}
+		const $t = el("div", { class: "am-lpt" });
+		if (pv.title) $t.append(el("b", { class: "ti", text: pv.title }));
+		if (pv.description) $t.append(el("span", { class: "ds", text: pv.description }));
+		$t.append(el("small", { class: "st", text: String(pv.site || "").toUpperCase() }));
+		$card.append($t);
+		// the message list listens for long press and double tap: a plain tap on the card opens the link
+		$card.onclick = (e) => {
+			e.stopPropagation();
+			this.openLink(url, false);
+		};
+		this.put($box, $card);
+		$box.style.display = "";
+	}
+}
