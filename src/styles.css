@@ -757,8 +757,8 @@ button.am-chip{border:0;color:inherit;font:inherit;font-size:13px}
 .am-snote{margin:10px 22px 0;font-size:13px;line-height:1.45;opacity:.6}
 /* Settings → Sounds: pick a style (radio dot on the left, play button on the right) and the volume slider */
 .am-sp-rd{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(127,127,127,.55);position:relative;transition:border-color .18s}
-.am-sp.on .am-sp-rd{border-color:var(--active-color,#2f6fed)}
-.am-sp.on .am-sp-rd::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--active-color,#2f6fed)}
+.am-snd.on .am-sp-rd{border-color:var(--active-color,#2f6fed)}
+.am-snd.on .am-sp-rd::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--active-color,#2f6fed)}
 .am-sp-play{flex:none;width:38px;height:38px;background:rgba(127,127,127,.22);opacity:1}
 .am-sp-play:active{background:rgba(127,127,127,.4)}
 .am-sp-vol .tx{display:flex;flex-direction:column;gap:8px}
