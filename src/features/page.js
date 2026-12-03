@@ -127,6 +127,8 @@ export class PageMethods {
 		this.$vbar = el("div", { class: "am-vbar", onclick: () => this.voicePanel() }, el("span", { class: "am-pdot" }), el("b", { text: "" }), this.ico("chev", 18));
 		this.syncFab();
 		this.$sug = el("div", { class: "am-sug" });
+		// preview card for a link being typed; floats above the message box like the suggestions (see composerPreview)
+		this.$cp = el("div", { class: "am-cp" });
 		// "Aadin is typing" with three dots that bounce in a wave; hidden until someone is typing here
 		this.$typ = el("div", { class: "am-typ" }, el("span", { class: "wv" }, el("i", {}), el("i", {}), el("i", {})), el("span", { class: "tx" }));
 		const chat = el("div", { class: "am-chat" }, this.$chead, this.$vbar, this.$list, this.$typ, this.$pend, this.$ctx, this.$sug, this.$bar, this.$emo);
