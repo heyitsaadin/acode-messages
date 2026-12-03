@@ -44,6 +44,7 @@ import { ReactionsMethods } from "./features/reactions.js";
 import { AccountsMethods } from "./features/accounts.js";
 import { BotsMethods } from "./features/bots.js";
 import { TranslateMethods } from "./features/translate.js";
+import { QuizCardMethods } from "./features/quiz-card.js";
 
 // The class itself only holds the constructor and settings. Everything else lives in
 // features/*.js and is attached below, so `this` works the same across all files.
