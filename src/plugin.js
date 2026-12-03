@@ -182,4 +182,5 @@ mixin(AcodeMessages, [
 	AccountsMethods,
 	BotsMethods,
 	TranslateMethods,
+	QuizCardMethods,
 ]);
