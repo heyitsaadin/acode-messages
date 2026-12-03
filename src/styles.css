@@ -296,7 +296,7 @@
 .am-mn{color:#3d8bff;background:rgba(61,139,255,.2);border-radius:4px;padding:0 3px;font-weight:600;cursor:pointer}
 .am-mn.me{background:rgba(61,139,255,.36);color:#6aa9ff}
 .am-av,.am-who{cursor:pointer}
-.am-sug{display:none;flex-shrink:0;max-height:222px;overflow-y:auto;margin:0 10px 2px;padding:2px 4px;background:none;border:0;border-radius:0;box-shadow:none;overscroll-behavior:contain}
+.am-sug{display:none;flex-shrink:0;max-height:222px;overflow-y:auto;margin:0 10px 6px;padding:4px;border-radius:18px;background:var(--secondary-color);border:1px solid rgba(127,127,127,.24);box-shadow:0 -6px 22px rgba(0,0,0,.28);overscroll-behavior:contain}
 .am-sug.show{display:block}
 .am-sg{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px}
 .am-sg:active{background:rgba(127,127,127,.22)}
