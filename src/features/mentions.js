@@ -436,7 +436,12 @@ export class MentionsMethods {
 	jumpTo(id) {
 		const $r = this.$list.querySelector(`.am-row[data-id="${id}"]`);
 		if (!$r) return this.flash("That message is too far back");
-		$r.scrollIntoView({ block: "center", behavior: "smooth" });
+		// Scroll only the message list. scrollIntoView() also scrolls every ancestor, which pushed the whole chat up
+		// and exposed the closed bottom sheet underneath it.
+		const L = this.$list;
+		const a = L.getBoundingClientRect();
+		const b = $r.getBoundingClientRect();
+		L.scrollTo({ top: L.scrollTop + (b.top - a.top) - (L.clientHeight - b.height) / 2, behavior: "smooth" });
 		$r.classList.add("hl");
 		setTimeout(() => $r.classList.remove("hl"), 1200);
 	}
