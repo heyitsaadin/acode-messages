@@ -373,7 +373,9 @@
 /* the message list runs down behind the input pill (see .am-list), so the bar has no background and taps in the gaps reach the list */
 .am-bar{position:relative;z-index:2;display:flex;align-items:flex-end;padding:6px 10px 10px;flex-shrink:0;background:none;pointer-events:none}
 .am-bar>*{pointer-events:auto}
-.am-typ,.am-chat .am-pend,.am-chat .am-ctx,.am-sug{position:relative;z-index:2}
+.am-typ,.am-chat .am-pend,.am-chat .am-ctx{position:relative;z-index:2}
+/* the suggestion popup floats over the messages, just above the input (its bottom is set in code, see placeSug), so it never pushes the list up or leaves a band behind it */
+.am-chat .am-sug{position:absolute;left:10px;right:10px;bottom:76px;margin:0;z-index:6}
 .am-chat .am-pend,.am-chat .am-ctx{background:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 80%,#7f7f7f 20%)}
 .am-pill{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 80%,#7f7f7f 20%);border:1px solid rgba(127,127,127,.14);border-radius:26px;padding:0 4px;transition:border-color .18s,background .18s}
 .am-pill:focus-within{border-color:rgba(127,127,127,.34);background:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 75%,#7f7f7f 25%)}

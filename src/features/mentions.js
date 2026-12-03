@@ -82,6 +82,16 @@ export class MentionsMethods {
 		this.put($s, this.el("div", { class: "am-sug-h", text: q ? "Members matching" : "Mention a member" }), ...rows);
 		$s.scrollTop = 0;
 		$s.classList.add("show");
+		this.placeSug();
+	}
+
+	// The popup floats over the messages: put its bottom edge just above the input box (which grows with long messages).
+	placeSug() {
+		const $s = this.$sug;
+		const $b = this.$bar;
+		const host = $s?.offsetParent;
+		if (!$s || !$b || !host) return;
+		$s.style.bottom = `${Math.max(0, host.clientHeight - $b.offsetTop) + 4}px`;
 	}
 
 	hideSug() {
