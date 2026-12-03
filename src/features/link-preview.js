@@ -12,7 +12,9 @@ export class LinkPreviewMethods {
 	// The web links worth a card in this text: not inside code blocks, not invite links to this server (those get a Join card).
 	previewUrls(text) {
 		const ch = this.state.channel;
-		if (!ch || ch.kind === "dm") return [];
+		if (!ch) return [];
+		// DMs are end-to-end encrypted: a preview sends the link to the server, so it can be switched off in the plugin settings
+		if (ch.kind === "dm" && this.settings.dmLinkPreviews === false) return [];
 		const plain = String(text || "").replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/`[^`\n]*`/g, " ");
 		if (!plain.includes("http")) return [];
 		let host = "";
