@@ -139,6 +139,8 @@ export class PhotosMethods {
 		}
 		if (kind === "voice" && m.media_url) return el("div", { class: "am-mc" }, this.voiceMsg(m));
 		if (kind === "file" && m.media_url) return el("div", { class: "am-mc" }, this.fileCard(m));
+		const $q = this.quizCard(m); // trivia from the quiz bot becomes a tap-to-answer card
+		if ($q) return $q;
 		const $c = el("div", { class: "am-mc" }, this.richText(this.tlText(m) ?? String(m.content || "")));
 		if (m.edited_at || m.edited) $c.append(el("span", { class: "am-ed", text: "(edited)" }));
 		return $c;
