@@ -169,6 +169,45 @@ export class CodeShareMethods {
 		return show(this.el("div", { class: "am-sug-h", text: "Open files" }), ...rows);
 	}
 
+	// Commands of the bots that answer in the open channel (meme, quiz...), for the "/" suggestions.
+	// Asked from the server once per channel and refreshed every minute; an older server just gives none.
+	botCmds() {
+		const ch = this.state.channel;
+		if (!ch || ch.kind === "dm" || !ch.group_id) return [];
+		const c = this.cmdCache;
+		if (c && c.slug === ch.slug) {
+			if (!c.busy && Date.now() - c.at > 60000) this.loadBotCmds(ch);
+			return c.bots;
+		}
+		this.loadBotCmds(ch);
+		return [];
+	}
+
+	async loadBotCmds(ch) {
+		const prev = this.cmdCache?.slug === ch.slug ? this.cmdCache.bots : [];
+		const c = (this.cmdCache = { slug: ch.slug, at: Date.now(), busy: true, bots: prev });
+		try {
+			const d = await this.api(`bots?commands=1&channel=${encodeURIComponent(ch.slug)}`, { cache: "no-store" });
+			if (Array.isArray(d?.bots)) c.bots = d.bots;
+		} catch {
+			/* a server without the list: no bot suggestions */
+		}
+		c.busy = false;
+		// The list arrived while "/…" is still in the box: show the bot commands now.
+		if (this.cmdCache === c && this.$ta && this.state.channel?.slug === ch.slug && /^\/[a-z0-9_-]*$/i.test(this.$ta.value)) this.suggest();
+	}
+
+	// Tapping a bot command types it into the message box (a space after it when it takes an answer). Sending is still up to you.
+	pickBotCommand(c) {
+		const t = this.$ta;
+		t.value = c.arg ? `/${c.cmd} ` : `/${c.cmd}`;
+		this.sugSkip = t.value;
+		t.focus();
+		t.setSelectionRange(t.value.length, t.value.length);
+		t.dispatchEvent(new Event("input"));
+		this.hideSug();
+	}
+
 	// Tapping the "/share" row types the command and opens the file list.
 	pickShareCommand() {
 		const t = this.$ta;
