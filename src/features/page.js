@@ -152,6 +152,16 @@ export class PageMethods {
 			this.$shield = null;
 		}, 700);
 		this.$root = el("div", { class: "am-root" }, home, chat, this.$scrim, this.$sheet, this.$err, this.$shield);
+		// The root, home and chat panes must never scroll (focus() or scrollIntoView() on a child can do it, even with
+		// overflow hidden). If one ever does, put it straight back so nothing hidden below the screen shows.
+		for (const $p of [this.$root, home, chat]) {
+			$p.addEventListener("scroll", () => {
+				if ($p.scrollTop || $p.scrollLeft) {
+					$p.scrollTop = 0;
+					$p.scrollLeft = 0;
+				}
+			}, { passive: true });
+		}
 		// Audio can only start after a tap, so any tap in the chat gets the sounds ready.
 		this.$root.addEventListener("touchend", () => this.primeSound(), { passive: true });
 		this.$root.addEventListener("click", () => this.primeSound(), { passive: true });

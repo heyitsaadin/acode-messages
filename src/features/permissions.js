@@ -34,6 +34,19 @@ export class PermissionsMethods {
 		const muted = this.isMuted(g);
 		const readOnly = !muted && !!g && this.chanInfo()?.can_send === false;
 		const off = muted || readOnly;
+		// A read-only channel gets no message box at all (muted keeps the greyed-out box that says why).
+		const $chat = this.$list?.parentElement;
+		if ($chat && $chat.classList.contains("ro") !== readOnly) {
+			const L = this.$list;
+			const stick = L.scrollHeight - L.scrollTop - L.clientHeight < 160;
+			$chat.classList.toggle("ro", readOnly);
+			if (readOnly) {
+				this.clearCtx();
+				this.hideSug?.();
+				this.cpHide?.();
+			}
+			if (stick) L.scrollTop = L.scrollHeight;
+		}
 		this.$ta.disabled = off;
 		if (this.$emoBtn) this.$emoBtn.disabled = off;
 		if (this.$mic) this.$mic.disabled = off;
