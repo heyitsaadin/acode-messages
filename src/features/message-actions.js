@@ -80,7 +80,7 @@ export class MessageActionsMethods {
 			{ class: "am-mg" },
 			...[
 				own && kind === "text" && !m.locked ? this.item("edit", "Edit Message", close(() => this.startEdit(m))) : null,
-				this.item("reply", "Reply", close(() => this.startReply(m))),
+				this.$list?.parentElement?.classList.contains("ro") ? null : this.item("reply", "Reply", close(() => this.startReply(m))),
 			].filter(Boolean),
 		);
 		const g2 = this.el(
