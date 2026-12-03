@@ -265,7 +265,7 @@ export class ProfileSettingsMethods {
 				rows[id] = el(
 					"div",
 					{
-						class: "am-sr tap am-sp",
+						class: "am-sr tap am-snd",
 						onclick: () => {
 							s[key] = id;
 							save();
