@@ -130,6 +130,11 @@ export class AcodeMessages {
 					if (value) this.playSendSound();
 					return;
 				}
+				if (key === "dmLinkPreviews") {
+					this.settings.dmLinkPreviews = !!value;
+					this.appSettings.update();
+					return;
+				}
 				if (key === "receiveSound") {
 					this.settings.receiveSound = !!value;
 					this.appSettings.update();
