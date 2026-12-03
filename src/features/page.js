@@ -131,7 +131,7 @@ export class PageMethods {
 		this.$cp = el("div", { class: "am-cp" });
 		// "Aadin is typing" with three dots that bounce in a wave; hidden until someone is typing here
 		this.$typ = el("div", { class: "am-typ" }, el("span", { class: "wv" }, el("i", {}), el("i", {}), el("i", {})), el("span", { class: "tx" }));
-		const chat = el("div", { class: "am-chat" }, this.$chead, this.$vbar, this.$list, this.$typ, this.$pend, this.$ctx, this.$sug, this.$bar, this.$emo);
+		const chat = el("div", { class: "am-chat" }, this.$chead, this.$vbar, this.$list, this.$typ, this.$pend, this.$ctx, this.$sug, this.$cp, this.$bar, this.$emo);
 
 		// overlay sheet + inline error strip
 		// A sheet ignores taps on its backdrop for a moment, so the tap that opened it can't close it again.
