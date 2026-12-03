@@ -106,6 +106,7 @@ export class CodeShareMethods {
 			this.put($s, ...kids);
 			$s.scrollTop = 0;
 			$s.classList.add("show");
+			this.placeSug();
 			return true;
 		};
 		const keep = (e) => e.preventDefault(); // keep the keyboard open while tapping
